@@ -40,8 +40,9 @@ Each feature file starts with an H1 title and one paragraph describing the reade
 
 - [Browse by topic](./browse.md) covers home → topic → study and the breadcrumb back.
 - [Read a study](./study-page.md) covers the storyline, dates, sources, the raw-data fold and structured data.
+- [See how big the difference is](./effect.md) covers the effect chart on study pages: the plain sentence, the dot and its interval, the mirrored axis in Arabic, and which studies get no chart.
 - [Check a popular claim](./myths.md) covers the myths page cards, their verdict groups and the link to the full original claim.
-- [Guess what the research found](./quiz.md) covers the quiz page round, the answer reveal, the score card, the no-script list and the optional home-page question.
+- [Guess what the research found](./quiz.md) covers the quiz page round, the answer reveal, the score card and the no-script list.
 - [Find studies](./study-list.md) covers search, topic, grade and direction filters, the empty state, reset, shareable URLs and no-JS.
 - [Switch language](./languages.md) covers the language menu, right-to-left Arabic and the root page's language redirect.
 - [Choose appearance](./appearance.md) covers the theme popover and its persistence across pages.

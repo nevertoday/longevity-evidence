@@ -8,7 +8,6 @@ The quiz page (`/zh/quiz/`) asks one study question at a time. The reader picks 
 - `quiz-answer` reveals the answer after one click and locks the choices.
 - `quiz-score` ends the round with the score, the squares, the comment and the two buttons.
 - `quiz-nojs` lists all 49 questions with each answer in a `<details>` when scripts are off.
-- `quiz-home` (only when `HOME_HERO` in `src/pages.ts` is `'quiz'`) puts one question at the top of the home page, followed by `再猜几题` linking to the quiz page.
 
 ## How to get to it (user POV)
 

@@ -1,0 +1,31 @@
+{
+  "name": "effect",
+  "steps": [
+    { "go": "/zh/studies/coffee/", "expectStatus": 200 },
+    { "expect": "[...document.querySelectorAll('#why, #effect, #caution')].map(e => e.id).join() === 'why,effect,caution'", "label": "chart sits between why and caution" },
+    { "read": "document.querySelector('.effect__say').textContent", "label": "coffee sentence" },
+    { "expect": "document.querySelector('.effect__say').textContent === '风险约低 15%，很可能低 11% 到 18%。'", "label": "RR 0.85 (0.82–0.89) reads 15% lower, 11% to 18%" },
+    { "read": "(() => { const p = document.querySelector('.effect-plot').getBoundingClientRect(); const d = document.querySelector('.effect-plot__dot').getBoundingClientRect(); const r = document.querySelector('.effect-plot__range').getBoundingClientRect(); const rtl = getComputedStyle(document.documentElement).direction === 'rtl'; const f = (x) => Math.round((rtl ? p.right - x : x - p.left) / p.width * 1000) / 10; return { dot: f(d.left + d.width / 2), from: f(rtl ? r.right : r.left), to: f(rtl ? r.left : r.right) }; })()", "label": "coffee positions (%)" },
+    { "expect": "(() => { const p = document.querySelector('.effect-plot').getBoundingClientRect(); const d = document.querySelector('.effect-plot__dot').getBoundingClientRect(); return Math.abs((d.left + d.width / 2 - p.left) / p.width * 100 - 44.1) < 0.5; })()", "label": "dot at 0.85 on the log axis (44.1%)" },
+    { "read": "document.getElementById('effect').scrollIntoView({ block: 'start' })" },
+    { "shot": "coffee-zh-390", "viewport": true },
+    { "go": "/zh/studies/toothbrushing/" },
+    { "expect": "document.querySelector('.effect__say').textContent === '风险约高 25%，很可能高 21% 到 28%。' && document.querySelector('.effect__compare').textContent.includes('很少/从不刷牙 vs 规律刷牙')", "label": "HR 1.25 reads higher, labelled with its comparison" },
+    { "go": "/zh/studies/vitamin-d-general-population/" },
+    { "expect": "document.querySelector('.effect__say').textContent === '可能低 13%，也可能高 12%，说不准有没有差别。'", "label": "interval across 1 reads as unsure" },
+    { "read": "document.getElementById('effect').scrollIntoView({ block: 'start' })" },
+    { "shot": "vitamin-d-zh-390", "viewport": true },
+    { "go": "/zh/studies/calorie-restriction/" },
+    { "expect": "!document.getElementById('effect')", "label": "grade D gets no chart" },
+    { "go": "/zh/studies/alcohol/" },
+    { "expect": "!document.getElementById('effect')", "label": "several ratios get no chart" },
+    { "go": "/ar/studies/coffee/" },
+    { "expect": "(() => { const p = document.querySelector('.effect-plot').getBoundingClientRect(); const d = document.querySelector('.effect-plot__dot').getBoundingClientRect(); return Math.abs((p.right - d.left - d.width / 2) / p.width * 100 - 44.1) < 0.5; })()", "label": "Arabic mirrors the axis: lower risk on the right" },
+    { "read": "document.getElementById('effect').scrollIntoView({ block: 'start' })" },
+    { "shot": "coffee-ar-390", "viewport": true },
+    { "go": "/en/studies/obstructive-sleep-apnoea/", "width": 1440, "scheme": "dark" },
+    { "read": "document.querySelector('.effect__say').textContent", "label": "OSA sentence" },
+    { "read": "document.getElementById('effect').scrollIntoView({ block: 'center' })" },
+    { "shot": "osa-en-1440-dark", "viewport": true }
+  ]
+}

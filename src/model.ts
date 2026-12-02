@@ -101,6 +101,9 @@ export type Source = {
   originalUrl: string | null;
 };
 
+// One ratio (HR, RR, OR …) with its 95% interval. Group A's risk divided by group B's, as the comparison text names them.
+export type Effect = { ratio: number; low: number; high: number };
+
 export type Study = {
   id: string;
   topic: TopicId;
@@ -110,6 +113,8 @@ export type Study = {
   origin: Origin;
   sources: Source[];
   text: Record<LocaleCode, StudyText>;
+  // Null when the record reports several ratios, no interval, or a count or percentage instead of a ratio.
+  effect: Effect | null;
   // This site's plain-language restatement, from content/explain/.
   kind: EvidenceKind;
   explain: Record<LocaleCode, Explainer>;
@@ -261,10 +266,30 @@ function directionOf(id: string): Direction {
   return entry.direction;
 }
 
+const RATIO = /\b(?:HR|RR|OR|rate ratio|effect size)\s*(\d+(?:\.\d+)?)/gi;
+const RANGE = /(\d+(?:\.\d+)?)\s*[–-]\s*(\d+(?:\.\d+)?)/g;
+
+// Upstream writes the numbers as free text. English labels them most consistently, and every language must carry
+// the same ratio, so a translation that drifted from the source never gets a chart.
+function parseEffect(text: Record<LocaleCode, StudyText>): Effect | null {
+  const { effect, ci } = text.en;
+  const ratios = [...effect.matchAll(RATIO)];
+  const ranges = [...ci.matchAll(RANGE)];
+  if (ratios.length !== 1 || ranges.length !== 1) return null;
+  const said = ratios[0]![1]!;
+  const [ratio, low, high] = [Number(said), Number(ranges[0]![1]), Number(ranges[0]![2])];
+  if (!(low > 0 && low <= ratio && ratio <= high)) return null;
+  if (!LOCALE_CODES.every((code) => text[code].effect.includes(said))) return null;
+  return { ratio, low, high };
+}
+
 function parseStudy(r: Obj, langs: Record<LocaleCode, Lang>): Omit<Study, 'explain'> {
   const id = str(r.id, 'record id');
   const at = `record ${id}`;
   const rawSources = arr(r.sources, `${at}.sources`).map((s, i) => obj(s, `${at}.sources[${i}]`));
+  const text = Object.fromEntries(
+    LOCALE_CODES.map((code) => [code, parseText(id, rawSources, langs[code], `${at} (${code})`)]),
+  ) as Record<LocaleCode, StudyText>;
   return {
     id,
     topic: TOPIC_OVERRIDES[id] ?? lookup(TOPIC_BY_SUBCATEGORY, str(r.subcategory, `${at}.subcategory`), `${at}.subcategory`),
@@ -275,9 +300,8 @@ function parseStudy(r: Obj, langs: Record<LocaleCode, Lang>): Omit<Study, 'expla
     origin: lookup(ORIGIN_BY_UPSTREAM, str(r.origin, `${at}.origin`), `${at}.origin`),
     fingerprint: fingerprint({ record: r, reader: langs[SOURCE_LANG].reader(id) }),
     sources: rawSources.map((s, i) => parseSource(s, `${at}.sources[${i}]`)),
-    text: Object.fromEntries(
-      LOCALE_CODES.map((code) => [code, parseText(id, rawSources, langs[code], `${at} (${code})`)]),
-    ) as Record<LocaleCode, StudyText>,
+    text,
+    effect: parseEffect(text),
   };
 }
 

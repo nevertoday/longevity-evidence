@@ -405,6 +405,81 @@
   gap: var(--space-1-5);
 }
 
+/* How big the difference is: the study's ratio as a dot on its interval, on one log axis that every study shares */
+
+.effect__compare {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--text-sm);
+  line-height: var(--leading-sm);
+}
+
+.effect__label {
+  margin-inline-end: var(--space-2);
+  color: var(--ink);
+  font-weight: var(--weight-medium);
+}
+
+.effect__say {
+  margin: var(--space-2) 0 0;
+  font: var(--weight-medium) var(--text-xl) / var(--leading-xl) var(--font-body);
+}
+
+.effect-plot {
+  position: relative;
+  max-width: var(--read-width);
+  height: var(--space-8);
+  margin: var(--space-5) 0 0;
+}
+
+/* The middle line: a ratio of 1, no difference. */
+.effect-plot::before {
+  content: '';
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 50%;
+  width: 1px;
+  background: var(--line-strong);
+}
+
+.effect-plot__range {
+  position: absolute;
+  inset-block-start: 50%;
+  inset-inline-start: var(--lo);
+  width: max(calc(var(--hi) - var(--lo)), 2px);
+  height: var(--space-1-5);
+  translate: 0 -50%;
+  background: var(--muted);
+}
+
+.effect-plot__dot {
+  position: absolute;
+  inset-block-start: 50%;
+  inset-inline-start: var(--at);
+  width: var(--space-3);
+  height: var(--space-3);
+  margin-inline-start: calc(var(--space-3) / -2);
+  outline: 2px solid var(--bg);
+  translate: 0 -50%;
+  border-radius: var(--r-circle);
+  background: var(--ink);
+}
+
+.effect-plot__axis {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  gap: var(--space-2);
+  max-width: var(--read-width);
+  margin: var(--space-1) 0 0;
+  color: var(--muted);
+  font-size: var(--text-xs);
+  line-height: var(--leading-xs);
+}
+
+.effect-plot__axis > :last-child {
+  text-align: end;
+}
+
 /* Guess the study */
 
 .quiz {

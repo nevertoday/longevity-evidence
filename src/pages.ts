@@ -415,6 +415,35 @@ ${DIRECTIONS.map((d) => {
 }
 
 // One storyline: the question, the answer, what to do, why, the catch, how solid it is, the papers, then the raw record.
+// Where a ratio sits on the chart: a log scale from a quarter of the risk to four times it, so halving and doubling
+// lie the same distance from "no difference" and every study shares one axis.
+const effectAt = (ratio: number) => `${(Math.min(Math.max(Math.log2(ratio), -2), 2) + 2) * 25}%`;
+
+// The ratio as a reader says it ("about 15% lower risk"), with its interval, drawn as a dot on a bar.
+// Weak evidence (grade D) gets no chart: a crisp picture would lend it a precision it does not have.
+function effectSection(ctx: Ctx, s: Study): Html | null {
+  const fx = s.effect;
+  if (!fx || s.grade === 'D') return null;
+  const { t } = ctx;
+  const tx = s.text[ctx.locale.code];
+  const pct = (x: number) => Math.round(Math.abs(1 - x) * 100);
+  const say =
+    fx.high < 1
+      ? t('study.effect.lower', { pct: pct(fx.ratio), from: pct(fx.high), to: pct(fx.low) })
+      : fx.low > 1
+        ? t('study.effect.higher', { pct: pct(fx.ratio), from: pct(fx.low), to: pct(fx.high) })
+        : t('study.effect.unsure', { lower: pct(fx.low), higher: pct(fx.high) });
+  return section(
+    'effect',
+    t('study.effect.title'),
+    html`<p class="effect__compare"><span class="effect__label">${ctx.guide.fields.comparison}</span>${tx.comparison}</p>
+<p class="effect__say">${say}</p>
+<div class="effect-plot" aria-hidden="true" style="--lo: ${effectAt(fx.low)}; --hi: ${effectAt(fx.high)}; --at: ${effectAt(fx.ratio)}"><span class="effect-plot__range"></span><span class="effect-plot__dot"></span></div>
+<p class="effect-plot__axis" aria-hidden="true"><span>${t('study.effect.axis.lower')}</span><span>${t('study.effect.axis.same')}</span><span>${t('study.effect.axis.higher')}</span></p>
+<p class="section__note">${t('study.effect.how')} ${tx.effect} · ${tx.ci}</p>`,
+  );
+}
+
 function studyPage(ctx: Ctx, s: Study): Content {
   const { t, guide: g, up } = ctx;
   const tx = s.text[ctx.locale.code];
@@ -467,6 +496,7 @@ ${crumbs(ctx, { kind: 'study', study: s })}
 </header>
 <section class="xxd-layer takeaway" aria-labelledby="todo"><h2 class="xxd-layer__secondary" id="todo">${t('study.takeaway')}</h2><p class="xxd-layer__primary">${tx.takeaway}</p></section>
 ${section('why', t('study.why.title'), e.why.map((p) => html`<p class="prose-text">${p}</p>`))}
+${effectSection(ctx, s)}
 ${myth
   ? section(
       'claim',
