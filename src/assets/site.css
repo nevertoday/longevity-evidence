@@ -425,6 +425,200 @@
   }
 }
 
+/* Home opening: search with topic shortcuts */
+
+.hero-search {
+  max-width: var(--read-width);
+  margin: var(--space-8) 0 0;
+}
+
+.hero-search__row {
+  display: flex;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+}
+
+.hero-search__row .xxd-input-wrap {
+  flex: 1;
+  min-width: 0;
+}
+
+.topic-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  max-width: var(--read-width);
+  margin: var(--space-4) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.hero-quiz {
+  margin: var(--space-5) 0 0;
+  font-size: var(--text-lg);
+  line-height: var(--leading-md);
+}
+
+.hero-quiz .xxd-link,
+.more .xxd-link:has(> i) {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1-5);
+}
+
+/* Home opening: one question to guess */
+
+.hero-quiz__lead {
+  margin: var(--space-8) 0 var(--space-3);
+  color: var(--muted);
+  font: var(--weight-medium) var(--text-md) / var(--leading-md) var(--font-body);
+}
+
+/* Guess the study */
+
+.quiz {
+  max-width: var(--read-width);
+}
+
+.quiz-progress {
+  margin: 0 0 var(--space-3);
+  color: var(--muted);
+  font: var(--weight-medium) var(--text-sm) / var(--leading-sm) var(--font-body);
+  font-variant-numeric: tabular-nums;
+}
+
+.quiz-list {
+  display: grid;
+  gap: var(--gap-block);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.quiz-list[hidden],
+.quiz-item[hidden],
+.quiz-choices[hidden],
+.quiz-end[hidden],
+.quiz-actions[hidden] {
+  display: none;
+}
+
+.quiz-item {
+  gap: var(--space-3);
+  padding: var(--inset-lg-y) var(--inset-lg);
+}
+
+.quiz-choices {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+}
+
+@media (min-width: 640px) {
+  .quiz-choices {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+/* Once answered, the right choice turns solid, the reader's pick stays, and the rest fade. */
+.quiz-item[data-result] .quiz-choices .xxd-btn {
+  cursor: default;
+}
+
+.quiz-item[data-result] .quiz-choices .xxd-btn:not([data-variant='primary']):not([aria-pressed='true']) {
+  opacity: 0.4;
+}
+
+/* With site.js the buttons reveal the answer, so the "show the answer" summary goes away. */
+[data-quiz-js] .quiz-reveal > summary {
+  display: none;
+}
+
+.quiz-reveal > summary {
+  cursor: pointer;
+  font-size: var(--text-md);
+}
+
+.quiz-reveal[open] {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.quiz-result {
+  margin: 0;
+  font: var(--weight-strong) var(--text-xl) / var(--leading-lg) var(--font-body);
+}
+
+.quiz-result:empty {
+  display: none;
+}
+
+.quiz-item[data-result='wrong'] .quiz-result {
+  color: var(--warning-text);
+}
+
+.quiz-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-4);
+  margin: 0;
+}
+
+.quiz-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  margin: var(--space-5) 0 0;
+}
+
+.quiz-actions .xxd-btn {
+  gap: var(--space-1-5);
+}
+
+.quiz-end {
+  gap: var(--space-2);
+  padding: var(--inset-lg-y) var(--inset-lg);
+}
+
+.quiz-end:focus {
+  outline: none;
+}
+
+.quiz-dots {
+  display: flex;
+  gap: var(--space-1);
+  margin: 0 0 var(--space-2);
+}
+
+.quiz-dot {
+  width: var(--space-3);
+  height: var(--space-3);
+  border: 1px solid var(--line-strong);
+}
+
+.quiz-dot--right {
+  border-color: var(--ink);
+  background: var(--ink);
+}
+
+.quiz-score {
+  margin: 0;
+  font: var(--weight-title) var(--text-display) / var(--leading-display) var(--font-title);
+  font-variant-numeric: tabular-nums;
+}
+
+.quiz-tier {
+  margin: 0;
+  font-size: var(--text-lg);
+  line-height: var(--leading-lg);
+}
+
+.quiz-end .quiz-actions {
+  margin-top: var(--space-3);
+}
+
 /* Card grids: one column on phones, two on tablets, three on desktop. */
 
 .card-grid,

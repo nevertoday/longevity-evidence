@@ -1,0 +1,203 @@
+{
+ "name": "quiz",
+ "steps": [
+  {
+   "go": "/zh/quiz/",
+   "width": 390
+  },
+  {
+   "expect": "document.querySelector('[data-quiz-progress]').textContent === '第 1 / 10 题'",
+   "label": "progress shows 1/10"
+  },
+  {
+   "expect": "document.querySelectorAll('.quiz-item:not([hidden])').length === 1",
+   "label": "one question visible"
+  },
+  {
+   "expect": "getComputedStyle(document.querySelector('.quiz-item:not([hidden]) .quiz-reveal > summary')).display === 'none'",
+   "label": "summary hidden with JS"
+  },
+  {
+   "shot": "q1-before",
+   "viewport": true
+  },
+  {
+   "click": ".quiz-item:not([hidden]) [data-choice='helps']"
+  },
+  {
+   "expect": "['猜对了','没猜中'].includes(document.querySelector('.quiz-item:not([hidden]) [data-quiz-result]').textContent)",
+   "label": "result shown"
+  },
+  {
+   "expect": "document.querySelector('.quiz-item:not([hidden]) .quiz-reveal').open",
+   "label": "answer revealed"
+  },
+  {
+   "expect": "document.querySelector('.quiz-item:not([hidden]) [data-choice][data-variant=primary]').dataset.choice === document.querySelector('.quiz-item:not([hidden])').dataset.answer",
+   "label": "correct choice highlighted"
+  },
+  {
+   "shot": "q1-after",
+   "viewport": true
+  },
+  {
+   "click": "[data-quiz-next]"
+  },
+  {
+   "expect": "document.querySelector('[data-quiz-progress]').textContent === '第 2 / 10 题'",
+   "label": "progress 2/10"
+  },
+  {
+   "click": ".quiz-item:not([hidden]) [data-choice='harms']"
+  },
+  {
+   "click": "[data-quiz-next]"
+  },
+  {
+   "expect": "document.querySelector('[data-quiz-progress]').textContent === '第 3 / 10 题'",
+   "label": "progress 3/10"
+  },
+  {
+   "click": ".quiz-item:not([hidden]) [data-choice='harms']"
+  },
+  {
+   "click": "[data-quiz-next]"
+  },
+  {
+   "expect": "document.querySelector('[data-quiz-progress]').textContent === '第 4 / 10 题'",
+   "label": "progress 4/10"
+  },
+  {
+   "click": ".quiz-item:not([hidden]) [data-choice='harms']"
+  },
+  {
+   "click": "[data-quiz-next]"
+  },
+  {
+   "expect": "document.querySelector('[data-quiz-progress]').textContent === '第 5 / 10 题'",
+   "label": "progress 5/10"
+  },
+  {
+   "click": ".quiz-item:not([hidden]) [data-choice='harms']"
+  },
+  {
+   "click": "[data-quiz-next]"
+  },
+  {
+   "expect": "document.querySelector('[data-quiz-progress]').textContent === '第 6 / 10 题'",
+   "label": "progress 6/10"
+  },
+  {
+   "click": ".quiz-item:not([hidden]) [data-choice='harms']"
+  },
+  {
+   "click": "[data-quiz-next]"
+  },
+  {
+   "expect": "document.querySelector('[data-quiz-progress]').textContent === '第 7 / 10 题'",
+   "label": "progress 7/10"
+  },
+  {
+   "click": ".quiz-item:not([hidden]) [data-choice='harms']"
+  },
+  {
+   "click": "[data-quiz-next]"
+  },
+  {
+   "expect": "document.querySelector('[data-quiz-progress]').textContent === '第 8 / 10 题'",
+   "label": "progress 8/10"
+  },
+  {
+   "click": ".quiz-item:not([hidden]) [data-choice='harms']"
+  },
+  {
+   "click": "[data-quiz-next]"
+  },
+  {
+   "expect": "document.querySelector('[data-quiz-progress]').textContent === '第 9 / 10 题'",
+   "label": "progress 9/10"
+  },
+  {
+   "click": ".quiz-item:not([hidden]) [data-choice='harms']"
+  },
+  {
+   "click": "[data-quiz-next]"
+  },
+  {
+   "expect": "document.querySelector('[data-quiz-progress]').textContent === '第 10 / 10 题'",
+   "label": "progress 10/10"
+  },
+  {
+   "click": ".quiz-item:not([hidden]) [data-choice='harms']"
+  },
+  {
+   "expect": "document.querySelector('[data-quiz-next]').textContent === '看成绩'",
+   "label": "last button says 看成绩"
+  },
+  {
+   "click": "[data-quiz-next]"
+  },
+  {
+   "expect": "!document.querySelector('[data-quiz-end]').hidden && /^10 题猜对 \\d+ 题$/.test(document.querySelector('[data-quiz-score]').textContent)",
+   "label": "score shown"
+  },
+  {
+   "read": "document.querySelector('[data-quiz-score]').textContent + ' / ' + document.querySelector('[data-quiz-tier]').textContent",
+   "label": "score text"
+  },
+  {
+   "shot": "score",
+   "viewport": true
+  },
+  {
+   "click": "[data-quiz-again]"
+  },
+  {
+   "expect": "document.querySelector('[data-quiz-progress]').textContent === '第 1 / 10 题' && document.querySelector('[data-quiz-end]').hidden",
+   "label": "again restarts"
+  },
+  {
+   "go": "/zh/quiz/",
+   "width": 390,
+   "noScript": true
+  },
+  {
+   "expect": "document.querySelectorAll('.quiz-item').length === 49 && document.querySelectorAll('.quiz-item details summary').length === 49",
+   "label": "no-JS shows all 49 with answers in details"
+  },
+  {
+   "click": ".quiz-item summary",
+   "text": "看答案"
+  },
+  {
+   "expect": "document.querySelector('.quiz-item details').open",
+   "label": "no-JS summary opens"
+  },
+  {
+   "shot": "nojs",
+   "viewport": true
+  },
+  {
+   "go": "/en/quiz/",
+   "width": 1440
+  },
+  {
+   "click": ".quiz-item:not([hidden]) [data-choice='no-effect']"
+  },
+  {
+   "shot": "en-1440",
+   "viewport": true
+  },
+  {
+   "go": "/ar/quiz/",
+   "width": 390
+  },
+  {
+   "click": ".quiz-item:not([hidden]) [data-choice='mixed']"
+  },
+  {
+   "shot": "ar-390",
+   "viewport": true
+  }
+ ]
+}

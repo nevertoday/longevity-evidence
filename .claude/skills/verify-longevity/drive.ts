@@ -248,7 +248,10 @@ async function run(file: string, keepGoing: boolean) {
           await sleep(200);
         } else if ('press' in step) {
           const [key, code] = KEYS[step.press]!;
-          for (const type of ['keyDown', 'keyUp']) await send('Input.dispatchKeyEvent', { type, key: key === 'Space' ? ' ' : key, code: key, windowsVirtualKeyCode: code });
+          // Enter and Space need their text on keyDown, or Chrome never submits the form or presses the button.
+          const text = key === 'Enter' ? '\r' : key === 'Space' ? ' ' : undefined;
+          for (const type of ['keyDown', 'keyUp'])
+            await send('Input.dispatchKeyEvent', { type, key: key === 'Space' ? ' ' : key, code: key, windowsVirtualKeyCode: code, ...(type === 'keyDown' && text ? { text } : {}) });
           await sleep(200);
         } else if ('waitFor' in step) {
           await waitFor(step.waitFor, async () => ((await evaluate(step.waitFor)) ? true : undefined), step.timeout ?? 5000);
