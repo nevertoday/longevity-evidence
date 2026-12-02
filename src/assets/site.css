@@ -364,68 +364,7 @@
   line-height: var(--leading-xl);
 }
 
-.figures {
-  display: grid;
-  gap: var(--gap-items);
-  margin: var(--space-8) 0 0;
-  padding: 0;
-  list-style: none;
-}
-
-@media (min-width: 480px) {
-  .figures {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-}
-
-@media (min-width: 640px) {
-  .figures {
-    gap: var(--gap-block);
-  }
-}
-
-.figures > li {
-  display: grid;
-}
-
-.figure {
-  padding: var(--inset-md-y) var(--inset-md);
-  font-size: var(--text-sm);
-  line-height: var(--leading-sm);
-}
-
-.figure__value {
-  display: block;
-  margin-bottom: var(--space-1);
-  font: var(--weight-strong) var(--text-display) / var(--leading-display) var(--font-body);
-  font-variant-numeric: tabular-nums;
-}
-
-/* On phones each figure is one row: the number beside its label. */
-@media (max-width: 479px) {
-  .figure {
-    flex-direction: row;
-    align-items: baseline;
-    gap: var(--space-3);
-    font-size: var(--text-base);
-    line-height: var(--leading-sm);
-  }
-
-  .figure__value {
-    flex: none;
-    margin-bottom: 0;
-  }
-}
-
-@media (min-width: 640px) {
-  .figure {
-    padding: var(--inset-lg-y) var(--inset-lg);
-    font-size: var(--text-lg);
-    line-height: var(--leading-md);
-  }
-}
-
-/* Home opening: search with topic shortcuts */
+/* Home opening: a search box with topic shortcuts */
 
 .hero-search {
   max-width: var(--read-width);
@@ -464,14 +403,6 @@
   display: inline-flex;
   align-items: center;
   gap: var(--space-1-5);
-}
-
-/* Home opening: one question to guess */
-
-.hero-quiz__lead {
-  margin: var(--space-8) 0 var(--space-3);
-  color: var(--muted);
-  font: var(--weight-medium) var(--text-md) / var(--leading-md) var(--font-body);
 }
 
 /* Guess the study */

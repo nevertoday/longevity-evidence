@@ -130,8 +130,6 @@ const HOME_MYTHS = 6;
 const RELATED = 3;
 // Home lists show this many cards at a time once site.js runs, with a button for the next few.
 const HOME_CARDS = 6;
-// Which opening the home page has: a search box with topic shortcuts, or one question to guess.
-const HOME_HERO: 'search' | 'quiz' = 'quiz';
 
 // Studies a reader can guess: weak evidence (grade D) and treatment trials in patients are left out.
 const isQuizzable = (s: Study) => s.grade !== 'D' && s.topic !== 'illness';
@@ -210,13 +208,12 @@ function pagedCards(ctx: Ctx, studies: readonly Study[], level: 2 | 3): Html {
 }
 
 // One question. site.js turns the four directions into buttons; without it the answer sits in a <details>.
-function quizItem(ctx: Ctx, s: Study, level: 2 | 3, hidden: boolean): Html {
+function quizItem(ctx: Ctx, s: Study): Html {
   const { t } = ctx;
   const e = s.explain[ctx.locale.code];
-  const h = raw(`h${level}`);
-  return html`<li class="xxd-card quiz-item" data-answer="${s.direction}"${attr('hidden', hidden ? '' : null)}>
+  return html`<li class="xxd-card quiz-item" data-answer="${s.direction}">
 ${topicLabel(ctx, s.topic)}
-<${h} class="study-card__title">${e.question}</${h}>
+<h2 class="study-card__title">${e.question}</h2>
 <div class="quiz-choices" role="group" aria-label="${t('quiz.guess')}" hidden>${DIRECTIONS.map(
     (d) => html`<button class="xxd-btn" data-variant="outline" type="button" data-choice="${d}">${icon(DIRECTION_ICON[d], 14)}${t(`direction.${d}` as const)}</button>`,
   )}</div>
@@ -228,24 +225,20 @@ ${topicLabel(ctx, s.topic)}
 </li>`;
 }
 
-type QuizOpts = { round: number; level: 2 | 3; preview: boolean; more?: string };
-
 // A round of questions. The strings site.js shows ride on data attributes, so the script carries no text of its own.
-function quiz(ctx: Ctx, studies: readonly Study[], o: QuizOpts): Html {
+function quiz(ctx: Ctx, studies: readonly Study[], round: number): Html {
   const { t } = ctx;
   const vars = { n: '{n}', total: '{total}', right: '{right}', url: '{url}' };
-  return html`<div class="quiz" data-quiz data-round="${o.round}" data-progress="${t('quiz.progress', vars)}" data-right="${t('quiz.right')}" data-wrong="${t('quiz.wrong')}" data-score="${t('quiz.score', vars)}" data-tier-high="${t('quiz.tier.high')}" data-tier-mid="${t('quiz.tier.mid')}" data-tier-low="${t('quiz.tier.low')}" data-share="${t('quiz.share.text', vars)}" data-copied="${t('quiz.copied')}" data-next="${t('quiz.next')}" data-finish="${t('quiz.finish')}">
+  return html`<div class="quiz" data-quiz data-round="${round}" data-progress="${t('quiz.progress', vars)}" data-right="${t('quiz.right')}" data-wrong="${t('quiz.wrong')}" data-score="${t('quiz.score', vars)}" data-tier-high="${t('quiz.tier.high')}" data-tier-mid="${t('quiz.tier.mid')}" data-tier-low="${t('quiz.tier.low')}" data-share="${t('quiz.share.text', vars)}" data-copied="${t('quiz.copied')}" data-next="${t('quiz.next')}" data-finish="${t('quiz.finish')}">
 <p class="quiz-progress" data-quiz-progress hidden></p>
-<ol class="quiz-list" data-quiz-list>${studies.map((s, i) => quizItem(ctx, s, o.level, o.preview && i > 0))}</ol>
+<ol class="quiz-list" data-quiz-list>${studies.map((s) => quizItem(ctx, s))}</ol>
 <p class="quiz-actions" data-quiz-next-wrap hidden><button class="xxd-btn" data-variant="primary" type="button" data-quiz-next>${t('quiz.next')}</button></p>
-${o.more
-  ? html`<p class="quiz-actions" data-quiz-more hidden><a class="xxd-btn" data-variant="primary" href="${o.more}">${t('quiz.more')}${icon('ArrowRight', 14)}</a></p>`
-  : html`<section class="xxd-card quiz-end" data-quiz-end tabindex="-1" hidden aria-live="polite">
+<section class="xxd-card quiz-end" data-quiz-end tabindex="-1" hidden aria-live="polite">
 <p class="quiz-dots" data-quiz-dots aria-hidden="true"></p>
 <p class="quiz-score" data-quiz-score></p>
 <p class="quiz-tier" data-quiz-tier></p>
-<p class="quiz-actions"><button class="xxd-btn" data-variant="primary" type="button" data-quiz-again>${icon('RefreshCw', 14)}${t('quiz.again', { total: o.round })}</button><button class="xxd-btn" data-variant="outline" type="button" data-quiz-share>${icon('Copy', 14)}<span>${t('quiz.share')}</span></button></p>
-</section>`}
+<p class="quiz-actions"><button class="xxd-btn" data-variant="primary" type="button" data-quiz-again>${icon('RefreshCw', 14)}${t('quiz.again', { total: round })}</button><button class="xxd-btn" data-variant="outline" type="button" data-quiz-share>${icon('Copy', 14)}<span>${t('quiz.share')}</span></button></p>
+</section>
 </div>`;
 }
 
@@ -351,24 +344,16 @@ function home(ctx: Ctx): Content {
   const teaser = MYTH_VERDICTS.flatMap((v) => sortByGrade(myths.filter((s) => s.verdict === v))).slice(0, HOME_MYTHS);
   const mythsPage = link(ctx, { kind: 'myths' });
   const quizPage = link(ctx, { kind: 'quiz' });
-  const figure = (key: UiKey, n: number, href: string) =>
-    html`<li><a class="xxd-card figure" href="${href}">${t.html(key, { count: html`<span class="figure__value">${n}</span>` })}</a></li>`;
   const illness = html`<a class="xxd-link" href="${link(ctx, { kind: 'topic', topic: 'illness' })}">${t('topic.illness')}</a>`;
   const upstream = html`<a class="xxd-link" href="${up.source.repository}">HowToLiveLonger</a>`;
-  const figures = html`<ul class="figures">${figure('home.figure.helps', helps.length, '#helps')}${figure('home.figure.nohelp', noHelp.length, '#no-help')}${figure('home.figure.myths', myths.length, mythsPage)}</ul>`;
-  const opening =
-    HOME_HERO === 'search'
-      ? html`<form class="hero-search" role="search" action="${link(ctx, { kind: 'studies' })}" method="get">
+  const opening = html`<form class="hero-search" role="search" action="${link(ctx, { kind: 'studies' })}" method="get">
 <label class="xxd-label" for="home-q">${t('home.search.label')}</label>
 <div class="hero-search__row"><div class="xxd-input-wrap"><i data-xxd-icon="Search" data-size="16"></i><input class="xxd-input" id="home-q" name="q" type="search" autocomplete="off" placeholder="${t('studies.search.placeholder')}"></div><button class="xxd-btn" data-variant="primary" type="submit">${t('home.search.submit')}</button></div>
 </form>
 <ul class="topic-chips" aria-label="${t('home.topics.title')}">${TOPICS.map(
-          (topic) => html`<li><a class="xxd-btn" data-variant="outline" data-size="sm" href="${link(ctx, { kind: 'topic', topic })}">${icon(TOPIC_ICON[topic], 14)}${t(`topic.${topic}` as const)}</a></li>`,
-        )}</ul>
-<p class="hero-quiz"><a class="xxd-link" href="${quizPage}">${icon('Sparkle', 14)}${t('quiz.cta')}</a></p>`
-      : html`<p class="hero-quiz__lead">${t('quiz.cta')}</p>
-${quiz(ctx, byTopicThenGrade(up.studies.filter(isQuizzable)).filter((_, i) => i % 5 === 0), { round: 1, level: 2, preview: true, more: quizPage })}
-${figures}`;
+    (topic) => html`<li><a class="xxd-btn" data-variant="outline" data-size="sm" href="${link(ctx, { kind: 'topic', topic })}">${icon(TOPIC_ICON[topic], 14)}${t(`topic.${topic}` as const)}</a></li>`,
+  )}</ul>
+<p class="hero-quiz"><a class="xxd-link" href="${quizPage}">${icon('Sparkle', 14)}${t('quiz.cta')}</a></p>`;
   return {
     title: t('site.tagline', { count: total }),
     description: t('site.description', { count: total }),
@@ -387,7 +372,6 @@ ${section(
 ${mythCards(ctx, teaser, 3)}
 <p class="more"><a class="xxd-link" href="${mythsPage}">${t('home.myths.more', { count: myths.length })}</a></p>`,
 )}
-${HOME_HERO === 'quiz' ? topicSection(ctx) : null}
 ${section(
   'read',
   t('home.read.title'),
@@ -565,7 +549,7 @@ function quizPage(ctx: Ctx): Content {
     title: t('quiz.title'),
     description: t('quiz.intro', { count: pool.length }),
     body: html`${pageHeader(ctx, t('quiz.title'), [t('quiz.intro', { count: pool.length })])}
-${quiz(ctx, pool, { round: QUIZ_ROUND, level: 2, preview: false })}`,
+${quiz(ctx, pool, QUIZ_ROUND)}`,
   };
 }
 

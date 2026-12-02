@@ -86,9 +86,6 @@
   "home.eyebrow": "Alimentação, exercício, sono, mente, medicamentos e suplementos",
   "home.title": "Quer viver mais? Veja o que as pesquisas dizem",
   "home.lead": "Existem tantas promessas sobre saúde que fica difícil saber o que é verdade. Este site explica {count} estudos em linguagem simples: o que funciona, o que não funciona e o quanto as evidências são sólidas.",
-  "home.figure.helps": "{count} coisas que valem a pena fazer, com evidências fortes",
-  "home.figure.nohelp": "{count} coisas que não ajudam ou prejudicam",
-  "home.figure.myths": "{count} afirmações populares que não se sustentam",
   "home.helps.title": "Vale a pena fazer",
   "home.helps.intro": "As {count} coisas com evidências fortes em que as pesquisas encontraram benefício. Estudos com pessoas já diagnosticadas com alguma doença ficam em “{illness}”.",
   "home.nohelp.title": "Não ajuda ou prejudica",
@@ -156,7 +153,6 @@
   "quiz.share": "Copiar resultado",
   "quiz.copied": "Copiado",
   "quiz.share.text": "Adivinhei o que a pesquisa encontrou no Viver Mais e acertei {right} de {total}. Experimente: {url}",
-  "quiz.more": "Continuar adivinhando",
 
   "studies.title": "Todos os estudos",
   "studies.intro": "{count}. Filtre por palavra-chave, tema, força das evidências ou se ajuda ou prejudica.",

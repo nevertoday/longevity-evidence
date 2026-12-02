@@ -86,9 +86,6 @@
   "home.eyebrow": "Alimentación, ejercicio, sueño, mente, medicamentos y suplementos",
   "home.title": "¿Quieres vivir más tiempo? Mira lo que dice la investigación",
   "home.lead": "Hay tantas afirmaciones sobre salud que cuesta saber cuáles son ciertas. Este sitio explica {count} estudios en palabras sencillas: qué funciona, qué no y qué tan sólida es la evidencia.",
-  "home.figure.helps": "{count} cosas que vale la pena hacer, con evidencia sólida",
-  "home.figure.nohelp": "{count} cosas que no ayudan o perjudican",
-  "home.figure.myths": "{count} afirmaciones populares que no se sostienen",
   "home.helps.title": "Qué vale la pena hacer",
   "home.helps.intro": "Las {count} cosas en las que la evidencia es sólida y la investigación encontró un beneficio. Los ensayos en personas ya diagnosticadas con una enfermedad figuran en «{illness}».",
   "home.nohelp.title": "No ayudan o perjudican",
@@ -156,7 +153,6 @@
   "quiz.share": "Copiar resultado",
   "quiz.copied": "Copiado",
   "quiz.share.text": "Adiviné qué encontró la investigación en Vivir más tiempo y acerté {right} de {total}. Pruébalo: {url}",
-  "quiz.more": "Seguir adivinando",
 
   "studies.title": "Todos los estudios",
   "studies.intro": "{count}. Filtra por palabra clave, tema, solidez de la evidencia o por si es beneficioso o perjudicial.",

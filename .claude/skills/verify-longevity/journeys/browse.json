@@ -3,10 +3,10 @@
   "steps": [
     { "go": "/zh/", "expectStatus": 200 },
     { "expect": "document.querySelector('h1').innerText.trim().length > 0", "label": "home has a heading" },
-    { "read": "document.querySelectorAll('a.topic-card').length", "label": "topic cards on home" },
-    { "expect": "document.querySelectorAll('a.topic-card').length === 10", "label": "10 topic cards" },
+    { "read": "document.querySelectorAll('.topic-chips a').length", "label": "topic buttons on home" },
+    { "expect": "document.querySelectorAll('.topic-chips a').length === 10", "label": "10 topic buttons" },
     { "shot": "home" },
-    { "click": "a.topic-card[href$='/topics/drinking/']", "nav": true },
+    { "click": ".topic-chips a[href$='/topics/drinking/']", "nav": true },
     { "expect": "location.pathname === '/zh/topics/drinking/'", "label": "on the drinking topic" },
     { "read": "document.title", "label": "topic title" },
     { "expect": "document.querySelector(\"a.study-card[href$='/studies/alcohol/']\")", "label": "alcohol card listed under drinking" },
@@ -16,6 +16,18 @@
     { "expect": "[...document.querySelectorAll('nav[aria-label=\"位置\"] a')].map(a => a.getAttribute('href')).some(h => h.endsWith('/zh/topics/drinking/'))", "label": "breadcrumb leads back to the topic" },
     { "click": "nav[aria-label='位置'] a[href$='/topics/drinking/']", "nav": true },
     { "expect": "location.pathname === '/zh/topics/drinking/'", "label": "breadcrumb returned to the topic" },
-    { "shot": "topic-drinking" }
+    { "shot": "topic-drinking" },
+    { "go": "/zh/", "width": 390 },
+    { "expect": "document.querySelectorAll('[aria-labelledby=helps] .card-grid > li:not([hidden])').length === 6", "label": "helps shows 6 cards" },
+    { "click": "[aria-labelledby=helps] [data-pager-next]" },
+    { "expect": "document.querySelectorAll('[aria-labelledby=helps] .card-grid > li:not([hidden])').length === 6 && document.querySelectorAll('[aria-labelledby=helps] .card-grid > li')[0].hidden", "label": "换一批 shows the next 6" },
+    { "type": "#home-q", "text": "咖啡" },
+    { "press": "Enter" },
+    { "waitFor": "location.pathname === '/zh/studies/' && document.readyState === 'complete'" },
+    { "expect": "location.search === '?q=%E5%92%96%E5%95%A1' && document.querySelector('#filter-q').value === '咖啡'", "label": "home search lands on the filtered studies" },
+    { "read": "document.querySelector('[data-filter-count]').textContent", "label": "filtered count" },
+    { "shot": "search-coffee" },
+    { "go": "/zh/", "width": 390, "noScript": true },
+    { "expect": "document.querySelectorAll('[aria-labelledby=helps] .card-grid > li:not([hidden])').length === 15 && document.querySelector('[data-pager-more]').hidden", "label": "without JS every card shows and 换一批 stays hidden" }
   ]
 }

@@ -86,9 +86,6 @@
   "home.eyebrow": "Food, exercise, sleep, mind, medicines and supplements",
   "home.title": "Want to live longer? See what the research says",
   "home.lead": "There are so many health claims that it is hard to tell which are true. This site explains {count} studies in plain words: what works, what does not, and how solid the evidence is.",
-  "home.figure.helps": "{count} things worth doing, with strong evidence",
-  "home.figure.nohelp": "{count} things that do not help, or do harm",
-  "home.figure.myths": "{count} popular claims that do not hold up",
   "home.helps.title": "Worth doing",
   "home.helps.intro": "The {count} things where the evidence is strong and the research found a benefit. Trials in people already diagnosed with a disease are under \"{illness}\" instead.",
   "home.nohelp.title": "No help, or harmful",
@@ -156,7 +153,6 @@
   "quiz.share": "Copy your score",
   "quiz.copied": "Copied",
   "quiz.share.text": "I guessed what the research found on Live Longer and got {right} of {total} right. Try it: {url}",
-  "quiz.more": "Keep guessing",
 
   "studies.title": "All studies",
   "studies.intro": "{count}. Filter by keyword, topic, evidence strength, or whether it helps or harms.",

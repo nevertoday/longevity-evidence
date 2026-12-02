@@ -86,9 +86,6 @@
   "home.eyebrow": "Alimentation, exercice, sommeil, psychologie, médicaments et compléments",
   "home.title": "Envie de vivre plus longtemps ? Voyez ce que dit la recherche",
   "home.lead": "Les affirmations sur la santé sont si nombreuses qu'il est difficile de démêler le vrai du faux. Ce site explique {count} études en termes simples : ce qui aide, ce qui n'aide pas et la solidité des preuves.",
-  "home.figure.helps": "{count} choses qui valent la peine, avec des preuves solides",
-  "home.figure.nohelp": "{count} choses qui n'aident pas, ou qui nuisent",
-  "home.figure.myths": "{count} affirmations répandues qui ne tiennent pas",
   "home.helps.title": "Ce qui vaut la peine",
   "home.helps.intro": "Les {count} choses pour lesquelles les preuves sont solides et la recherche a constaté un bénéfice. Les essais menés chez des personnes déjà diagnostiquées figurent plutôt dans « {illness} ».",
   "home.nohelp.title": "Ce qui n'aide pas, ou qui nuit",
@@ -156,7 +153,6 @@
   "quiz.share": "Copier le score",
   "quiz.copied": "Copié",
   "quiz.share.text": "J’ai deviné ce que la recherche a trouvé sur Vivre plus longtemps : {right} bonnes réponses sur {total}. Essayez : {url}",
-  "quiz.more": "Continuer à deviner",
 
   "studies.title": "Toutes les études",
   "studies.intro": "{count}. Filtrez par mot-clé, thème, solidité des preuves ou selon que l'effet est bénéfique ou nocif.",

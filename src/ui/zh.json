@@ -86,9 +86,6 @@
   "home.eyebrow": "饮食、运动、睡眠、心态、药物和补充剂",
   "home.title": "想活得更久？先看研究怎么说",
   "home.lead": "关于长寿的说法太多，哪些是真的、哪些是假的，很难分清。这里用白话讲清 {count} 项研究：什么有用，什么没用，证据有多可靠。",
-  "home.figure.helps": "{count} 件事证据较强，值得做",
-  "home.figure.nohelp": "{count} 件事没用，甚至有害",
-  "home.figure.myths": "{count} 条流行说法站不住",
   "home.helps.title": "值得做的事",
   "home.helps.intro": "研究证据较强、而且发现有好处的 {count} 件事。只针对已经生病的人的治疗研究不在这里，放在「{illness}」。",
   "home.nohelp.title": "没用，甚至有害",
@@ -156,7 +153,6 @@
   "quiz.share": "复制成绩",
   "quiz.copied": "已复制",
   "quiz.share.text": "我在「活得更久」猜研究结论，{total} 题猜对 {right} 题。你也来试试：{url}",
-  "quiz.more": "再猜几题",
 
   "studies.title": "全部研究",
   "studies.intro": "{count}。可以按关键词、话题、证据强弱或有益还是有害筛选。",

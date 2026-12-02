@@ -86,9 +86,6 @@
   "home.eyebrow": "Ernährung, Bewegung, Schlaf, Psyche, Medikamente und Nahrungsergänzung",
   "home.title": "Sie möchten länger leben? Was die Forschung sagt",
   "home.lead": "Es kursieren so viele Gesundheitsversprechen, dass sich Wahrheit und Irrtum kaum unterscheiden lassen. Diese Seite erklärt {count} Studien in verständlicher Sprache: was hilft, was nicht und wie verlässlich die Belege sind.",
-  "home.figure.helps": "{count} Dinge, die sich lohnen, mit starker Evidenz",
-  "home.figure.nohelp": "{count} Dinge, die nicht helfen oder schaden",
-  "home.figure.myths": "{count} verbreitete Aussagen, die nicht standhalten",
   "home.helps.title": "Was sich lohnt",
   "home.helps.intro": "Die {count} Dinge, für die es starke Evidenz gibt und bei denen die Forschung einen Nutzen fand. Studien mit Menschen, die bereits eine Diagnose haben, stehen stattdessen unter „{illness}“.",
   "home.nohelp.title": "Hilft nicht oder schadet",
@@ -156,7 +153,6 @@
   "quiz.share": "Ergebnis kopieren",
   "quiz.copied": "Kopiert",
   "quiz.share.text": "Ich habe bei Länger leben geraten, was die Forschung fand, und {right} von {total} richtig. Probieren Sie es: {url}",
-  "quiz.more": "Weiter raten",
 
   "studies.title": "Alle Studien",
   "studies.intro": "{count}. Filtern Sie nach Stichwort, Thema, Evidenzstärke oder danach, ob es hilft oder schadet.",

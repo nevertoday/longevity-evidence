@@ -93,7 +93,6 @@
     const progress = box.querySelector('[data-quiz-progress]');
     const nextWrap = box.querySelector('[data-quiz-next-wrap]');
     const next = box.querySelector('[data-quiz-next]');
-    const more = box.querySelector('[data-quiz-more]');
     const end = box.querySelector('[data-quiz-end]');
     let deck = shuffle([...items]);
     let pos = 0;
@@ -118,7 +117,6 @@
       progress.textContent = fill(d.progress, { n, total: round });
       progress.hidden = round < 2;
       nextWrap.hidden = true;
-      if (more) more.hidden = true;
     };
 
     const begin = () => {
@@ -126,7 +124,7 @@
       right = 0;
       results = [];
       list.hidden = false;
-      if (end) end.hidden = true;
+      end.hidden = true;
       ask();
     };
 
@@ -156,12 +154,8 @@
         results.push(ok);
         item.querySelector('[data-quiz-result]').textContent = ok ? d.right : d.wrong;
         item.querySelector('.quiz-reveal').open = true;
-        const last = n >= round;
-        if (last && more) more.hidden = false;
-        else {
-          next.textContent = last ? d.finish : d.next;
-          nextWrap.hidden = false;
-        }
+        next.textContent = n >= round ? d.finish : d.next;
+        nextWrap.hidden = false;
       });
     }
 
@@ -172,24 +166,22 @@
       } else finish();
     });
 
-    if (end) {
-      const share = end.querySelector('[data-quiz-share]');
-      const shareLabel = share.querySelector('span');
-      const shareText = shareLabel.textContent;
-      end.querySelector('[data-quiz-again]').addEventListener('click', () => {
-        shareLabel.textContent = shareText;
-        begin();
-        deck[pos - 1].querySelector('[data-choice]').focus();
-      });
-      share.addEventListener('click', async () => {
-        try {
-          await navigator.clipboard.writeText(fill(d.share, { right, total: round, url: location.origin + location.pathname }));
-          shareLabel.textContent = d.copied;
-        } catch {
-          // The clipboard can be blocked; the score stays on screen either way.
-        }
-      });
-    }
+    const share = end.querySelector('[data-quiz-share]');
+    const shareLabel = share.querySelector('span');
+    const shareText = shareLabel.textContent;
+    end.querySelector('[data-quiz-again]').addEventListener('click', () => {
+      shareLabel.textContent = shareText;
+      begin();
+      deck[pos - 1].querySelector('[data-choice]').focus();
+    });
+    share.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(fill(d.share, { right, total: round, url: location.origin + location.pathname }));
+        shareLabel.textContent = d.copied;
+      } catch {
+        // The clipboard can be blocked; the score stays on screen either way.
+      }
+    });
 
     box.dataset.quizJs = '';
     begin();
