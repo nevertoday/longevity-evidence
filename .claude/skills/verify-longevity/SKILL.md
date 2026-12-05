@@ -5,7 +5,7 @@ description: Drive the 活得更久 / Live Longer static site (longevity.xiaoxia
 
 # Verify the Live Longer site
 
-The site is static. `npm run build` writes 633 pages in 8 languages to `dist/`, and Cloudflare Workers static assets serves them (`wrangler.jsonc`). There is no login, no database and no server code. Readers do nine things, and each has a journey in `journeys/` and a recipe in `features/`.
+The site is static. `npm run build` writes 633 indexed pages and 8 unindexed saved-list pages in 8 languages to `dist/`, and Cloudflare Workers static assets serves them (`wrangler.jsonc`). There is no login, no database and no server code; the saved list lives in the reader's localStorage. Readers do ten things, and each has a journey in `journeys/` and a recipe in `features/`.
 
 The helper `drive.ts` does everything: it checks the build, starts one `wrangler dev` and one headless Chrome, plays a journey, saves evidence and stops both. Run every command from the repo root.
 

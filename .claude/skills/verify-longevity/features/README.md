@@ -43,6 +43,7 @@ Each feature file starts with an H1 title and one paragraph describing the reade
 - [See how big the difference is](./effect.md) covers the effect chart on study pages: the plain sentence, the dot and its interval, the mirrored axis in Arabic, and which studies get no chart.
 - [Check a popular claim](./myths.md) covers the myths page cards, their verdict groups and the link to the full original claim.
 - [Guess what the research found](./quiz.md) covers the quiz page round, the answer reveal, the score card and the no-script list.
+- [Keep my list](./saved.md) covers saving from a study page, the header count, the list page with remove and undo, shared links, other languages, the empty state and no-JS.
 - [Find studies](./study-list.md) covers search, topic, grade and direction filters, the empty state, reset, shareable URLs and no-JS.
 - [Switch language](./languages.md) covers the language menu, right-to-left Arabic and the root page's language redirect.
 - [Choose appearance](./appearance.md) covers the theme popover and its persistence across pages.

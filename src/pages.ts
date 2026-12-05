@@ -16,7 +16,7 @@ import {
   type VerdictId,
 } from './model.ts';
 import { jsonLd, openGraph, type Alternate, type JsonLd } from './seo.ts';
-import { APPEARANCE_KEY, SITE_ORIGIN, SOURCE_REPO, UPSTREAM_CONTRIBUTING } from './site.ts';
+import { APPEARANCE_KEY, SAVED_KEY, SITE_ORIGIN, SOURCE_REPO, UPSTREAM_CONTRIBUTING } from './site.ts';
 import type { T, UiKey } from './ui.ts';
 
 export type Page =
@@ -27,14 +27,20 @@ export type Page =
   | { kind: 'myths' }
   | { kind: 'quiz' }
   | { kind: 'about' }
+  // The reader's own saved studies. site.js fills it from this browser's storage, so it is never indexed.
+  | { kind: 'saved' }
   // Served at whatever missing URL the reader asked for, so it links root-absolute and is never indexed.
   | { kind: 'notfound' };
 
-// Every page except notfound has its own URL, canonical, hreflang alternates, Open Graph tags and sitemap entry.
-export type IndexablePage = Exclude<Page, { kind: 'notfound' }>;
-export const isIndexable = (page: Page): page is IndexablePage => page.kind !== 'notfound';
+// Every page except notfound has its own URL.
+export type RoutedPage = Exclude<Page, { kind: 'notfound' }>;
+export const isRouted = (page: Page): page is RoutedPage => page.kind !== 'notfound';
 
-export function pagePath(code: LocaleCode, page: IndexablePage): string {
+// Every routed page except the saved list also has a canonical, hreflang alternates, Open Graph tags and a sitemap entry.
+export type IndexablePage = Exclude<RoutedPage, { kind: 'saved' }>;
+export const isIndexable = (page: Page): page is IndexablePage => isRouted(page) && page.kind !== 'saved';
+
+export function pagePath(code: LocaleCode, page: RoutedPage): string {
   switch (page.kind) {
     case 'home':
       return `${code}/`;
@@ -50,11 +56,13 @@ export function pagePath(code: LocaleCode, page: IndexablePage): string {
       return `${code}/quiz/`;
     case 'about':
       return `${code}/about/`;
+    case 'saved':
+      return `${code}/saved/`;
   }
 }
 
 // The file under dist/ that holds the page. Cloudflare serves the nearest 404.html up the missing URL's path.
-export const outFile = (code: LocaleCode, page: Page) => (isIndexable(page) ? `${pagePath(code, page)}index.html` : `${code}/404.html`);
+export const outFile = (code: LocaleCode, page: Page) => (isRouted(page) ? `${pagePath(code, page)}index.html` : `${code}/404.html`);
 
 export const ROOT_URL = `${SITE_ORIGIN}/`;
 export const pageUrl = (code: LocaleCode, page: IndexablePage) => `${SITE_ORIGIN}/${pagePath(code, page)}`;
@@ -79,6 +87,9 @@ export function sitePages(up: Upstream): IndexablePage[] {
   ];
 }
 
+// Routed pages the sitemap leaves out.
+export const UNINDEXED_PAGES: readonly RoutedPage[] = [{ kind: 'saved' }];
+
 export type Lang = { locale: Locale; t: T };
 // Everything the build renders from. explainedAt is the date of the last commit to content/explain.
 export type Site = { up: Upstream; langs: readonly Lang[]; explainedAt: string };
@@ -88,7 +99,7 @@ type Ctx = { locale: Locale; t: T; guide: Guide; up: Upstream; base: string; exp
 type Content = { title: string; description: string; body: Html };
 
 const toRoot = (path: string) => '../'.repeat(path.split('/').filter(Boolean).length);
-const link = (ctx: Ctx, page: IndexablePage, code: LocaleCode = ctx.locale.code) => ctx.base + pagePath(code, page);
+const link = (ctx: Ctx, page: RoutedPage, code: LocaleCode = ctx.locale.code) => ctx.base + pagePath(code, page);
 const attr = (name: string, value: string | null) => (value === null ? null : html` ${raw(name)}="${value}"`);
 const commitUrl = (up: Upstream) => `${up.source.repository}/tree/${up.source.commit}`;
 const dataDate = (up: Upstream) => up.source.committedAt.slice(0, 10);
@@ -444,6 +455,12 @@ function effectSection(ctx: Ctx, s: Study): Html | null {
   );
 }
 
+// Adds the study to the reader's list, or takes it off. site.js shows it only when this browser can keep the list.
+function saveButton(ctx: Ctx, s: Study): Html {
+  const { t } = ctx;
+  return html`<p class="story__save" data-save-wrap hidden><button class="xxd-btn" data-variant="outline" data-size="sm" type="button" data-save="${s.id}" aria-pressed="false" aria-label="${t('saved.add')}" data-on="${t('saved.added')}" data-off="${t('saved.add')}" data-added="${t('saved.toast.added')}" data-open="${t('saved.toast.open')}" data-href="${link(ctx, { kind: 'saved' })}" data-removed="${t('saved.toast.removed')}" data-undo="${t('saved.toast.undo')}"><span class="save-off">${icon('BookmarkPlus', 14)}</span><span class="save-on">${icon('BookmarkCheck', 14)}</span><span data-save-label>${t('saved.add')}</span></button></p>`;
+}
+
 function studyPage(ctx: Ctx, s: Study): Content {
   const { t, guide: g, up } = ctx;
   const tx = s.text[ctx.locale.code];
@@ -493,6 +510,7 @@ ${crumbs(ctx, { kind: 'study', study: s })}
 <h1 class="page-title">${e.question}</h1>
 <p class="story__answer">${e.answer}</p>
 <p class="story__facts">${directionChip(ctx, s.direction)}${strength(ctx, s.grade)}${kindLabel(ctx, s.kind)}</p>
+${saveButton(ctx, s)}
 </header>
 <section class="xxd-layer takeaway" aria-labelledby="todo"><h2 class="xxd-layer__secondary" id="todo">${t('study.takeaway')}</h2><p class="xxd-layer__primary">${tx.takeaway}</p></section>
 ${section('why', t('study.why.title'), e.why.map((p) => html`<p class="prose-text">${p}</p>`))}
@@ -580,6 +598,29 @@ function quizPage(ctx: Ctx): Content {
     description: t('quiz.intro', { count: pool.length }),
     body: html`${pageHeader(ctx, t('quiz.title'), [t('quiz.intro', { count: pool.length })])}
 ${quiz(ctx, pool, QUIZ_ROUND)}`,
+  };
+}
+
+// Every study card is in the page, hidden. site.js shows the saved ones in the order they were saved, or the ones a
+// shared link names (?ids=a,b) with a button to keep them. The plural and toast strings ride on data attributes.
+function savedPage(ctx: Ctx): Content {
+  const { t, up } = ctx;
+  const vars = { count: '{count}' };
+  return {
+    title: t('saved.title'),
+    description: t('saved.description'),
+    body: html`${pageHeader(ctx, t('saved.title'), [t('saved.intro')])}
+<p class="prose-text" data-saved-nojs>${t('saved.nojs')}</p>
+<div class="saved" data-saved hidden data-one="${t('count.studies.one', vars)}" data-other="${t('count.studies.other', vars)}" data-shared="${t('saved.shared', vars)}" data-copied="${t('saved.copied')}" data-removed="${t('saved.toast.removed')}" data-undo="${t('saved.toast.undo')}" data-kept="${t('saved.toast.kept')}">
+<div class="xxd-card saved-from" data-saved-from hidden><p class="saved-from__text" data-saved-from-text></p>
+<p class="saved-actions"><button class="xxd-btn" data-variant="primary" type="button" data-saved-keep>${icon('BookmarkPlus', 14)}${t('saved.keep')}</button><a class="xxd-link" href="${link(ctx, { kind: 'saved' })}">${t('saved.mine')}</a></p></div>
+<p class="section__intro" data-saved-count></p>
+<ul class="card-grid saved-list" data-saved-list>${byTopicThenGrade(up.studies).map(
+      (s) => html`<li data-id="${s.id}" hidden>${studyCard(ctx, s, 2)}<p class="saved-list__actions"><button class="xxd-btn" data-variant="ghost" data-size="sm" type="button" data-unsave>${icon('BookmarkX', 14)}${t('saved.remove')}</button></p></li>`,
+    )}</ul>
+<div class="xxd-empty" data-saved-empty tabindex="-1" hidden><i data-xxd-icon="Bookmark"></i><p class="xxd-empty__text">${t('saved.empty')}</p><p class="more"><a class="xxd-link" href="${link(ctx, { kind: 'studies' })}">${t('nav.studies')}</a></p></div>
+<p class="saved-actions" data-saved-share-wrap hidden><button class="xxd-btn" data-variant="outline" type="button" data-saved-share>${icon('Link', 14)}${t('saved.share')}</button></p>
+</div>`,
   };
 }
 
@@ -690,6 +731,8 @@ function content(ctx: Ctx, page: Page): Content {
       return quizPage(ctx);
     case 'about':
       return aboutPage(ctx);
+    case 'saved':
+      return savedPage(ctx);
     case 'notfound':
       return notFoundPage(ctx);
   }
@@ -791,7 +834,8 @@ ${index ? indexMeta(index, title, description) : html`<meta name="robots" conten
 
 export function renderPage(site: Site, { locale, t }: Lang, page: Page): string {
   const { up } = site;
-  const here = isIndexable(page) ? page : null;
+  const here = isRouted(page) ? page : null;
+  const indexed = isIndexable(page) ? page : null;
   const base = here ? toRoot(pagePath(locale.code, here)) : '/';
   const ctx: Ctx = { locale, t, guide: up.guide[locale.code], up, base, explainedAt: site.explainedAt };
   const c = content(ctx, page);
@@ -799,9 +843,9 @@ export function renderPage(site: Site, { locale, t }: Lang, page: Page): string 
   const doc = html`<!doctype html>
 <html lang="${locale.htmlLang}" dir="${locale.dir}">
 <head>
-${head(base, title, c.description, here && { url: pageUrl(locale.code, here), page: here, locale, siteName: t('site.name'), graph: structuredData(ctx, site, here) })}
+${head(base, title, c.description, indexed && { url: pageUrl(locale.code, indexed), page: indexed, locale, siteName: t('site.name'), graph: structuredData(ctx, site, indexed) })}
 </head>
-<body class="xxd-page">
+<body class="xxd-page" data-saved-key="${SAVED_KEY}">
 <a class="xxd-sr-only-focusable" href="#main">${t('skip')}</a>
 <header class="site-header"><div class="site-header__inner">
 <a class="site-brand" href="${link(ctx, { kind: 'home' })}"${attr('aria-current', page.kind === 'home' ? 'page' : null)}><span class="site-brand__name">${t('site.name')}</span><span class="site-brand__tagline">${t('site.tagline', { count: up.studies.length })}</span></a>
@@ -810,6 +854,7 @@ ${head(base, title, c.description, here && { url: pageUrl(locale.code, here), pa
     return html`<a class="xxd-link" data-variant="${current ? 'current' : 'plain'}" href="${link(ctx, p)}"${attr('aria-current', current ? 'page' : null)}>${t(key)}</a>`;
   })}</nav>
 <div class="site-tools">
+<a class="xxd-btn site-saved" data-size="sm" data-variant="ghost" href="${link(ctx, { kind: 'saved' })}" hidden data-saved-link aria-label="${t('saved.title')}" data-label="${t('saved.link', { count: '{count}' })}" data-tooltip="${t('saved.title')}"${attr('aria-current', page.kind === 'saved' ? 'page' : null)}><i data-xxd-icon="Bookmark" data-size="16"></i><span class="site-saved__count" data-saved-badge hidden></span></a>
 <nav class="site-lang" aria-label="${t('lang.label')}">
 <details class="site-lang__details">
 <summary class="xxd-btn site-lang__trigger" data-size="sm" data-variant="ghost"><i data-xxd-icon="Languages" data-size="16"></i><span>${locale.label}</span><span class="site-lang__caret" aria-hidden="true"></span></summary>

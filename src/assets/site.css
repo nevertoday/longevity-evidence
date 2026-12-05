@@ -104,6 +104,19 @@
   gap: var(--space-1);
 }
 
+.site-saved[hidden] {
+  display: none;
+}
+
+.site-saved {
+  gap: var(--space-1);
+  padding-inline: var(--space-2);
+}
+
+.site-saved__count {
+  font-variant-numeric: tabular-nums;
+}
+
 .site-lang__details {
   position: relative;
 }
@@ -478,6 +491,53 @@
 
 .effect-plot__axis > :last-child {
   text-align: end;
+}
+
+/* My list */
+
+.saved[hidden],
+.saved-from[hidden],
+.saved-actions[hidden],
+.xxd-empty[hidden],
+[data-saved-nojs][hidden],
+[data-saved-count][hidden] {
+  display: none;
+}
+
+.saved-from {
+  margin: 0 0 var(--space-6);
+  padding: var(--inset-lg-y) var(--inset-lg);
+}
+
+.saved-from__text {
+  margin: 0;
+  font: var(--weight-medium) var(--text-lg) / var(--leading-md) var(--font-body);
+}
+
+.saved-from .saved-actions {
+  margin-top: var(--space-3);
+}
+
+.saved-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-4);
+  margin: var(--space-4) 0 0;
+}
+
+/* Each saved card has its remove button under it; cards in one row keep one height. */
+.saved-list > li {
+  grid-template-rows: 1fr auto;
+  gap: var(--space-1);
+}
+
+.saved-list__actions {
+  margin: 0;
+}
+
+.saved-list[data-shared] .saved-list__actions {
+  display: none;
 }
 
 /* Guess the study */
@@ -872,6 +932,21 @@
   align-items: center;
   gap: var(--space-2) var(--space-4);
   margin: var(--space-5) 0 0;
+}
+
+/* Add to my list: one icon per state, swapped by aria-pressed. */
+.story__save {
+  margin: var(--space-4) 0 0;
+}
+
+.story__save[hidden],
+.save-on,
+[aria-pressed='true'] > .save-off {
+  display: none;
+}
+
+[aria-pressed='true'] > .save-on {
+  display: contents;
 }
 
 .story .section {

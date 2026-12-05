@@ -187,6 +187,157 @@
     begin();
   }
 
+  // My list: study ids saved in this browser, newest first. The pages carry every label; only the ids are stored.
+  // Without storage (blocked, or private mode in some browsers) every part of the list stays hidden.
+  const savedKey = document.body.dataset.savedKey;
+  const store = (() => {
+    try {
+      localStorage.setItem(`${savedKey}-probe`, '1');
+      localStorage.removeItem(`${savedKey}-probe`);
+      return localStorage;
+    } catch {
+      return null;
+    }
+  })();
+  if (store) {
+    const read = () => {
+      try {
+        const v = JSON.parse(store.getItem(savedKey) || '[]');
+        return Array.isArray(v) ? v.filter((id) => typeof id === 'string') : [];
+      } catch {
+        return [];
+      }
+    };
+    const views = [];
+    const write = (ids) => {
+      try {
+        store.setItem(savedKey, JSON.stringify(ids));
+      } catch {
+        // A full store keeps the old list; the views below still show what was asked for.
+      }
+      for (const view of views) view(ids);
+    };
+    const toast = (message, action) => window.Xxd?.toast?.(message, action ? { action } : {});
+    // Puts an id back where it was, so undo restores the order too.
+    const putBack = (id, at) => {
+      const ids = read().filter((x) => x !== id);
+      ids.splice(Math.min(at, ids.length), 0, id);
+      write(ids);
+    };
+    const remove = (id, d) => {
+      const ids = read();
+      const at = ids.indexOf(id);
+      write(ids.filter((x) => x !== id));
+      toast(d.removed, { label: d.undo, onClick: () => putBack(id, at) });
+    };
+    addEventListener('storage', (e) => {
+      if (e.key === savedKey) for (const view of views) view(read());
+    });
+
+    const headerLink = document.querySelector('[data-saved-link]');
+    if (headerLink) {
+      const badge = headerLink.querySelector('[data-saved-badge]');
+      views.push((ids) => {
+        badge.textContent = String(ids.length);
+        badge.hidden = !ids.length;
+        headerLink.setAttribute('aria-label', fill(headerLink.dataset.label, { count: ids.length }));
+      });
+      headerLink.hidden = false;
+    }
+
+    for (const button of document.querySelectorAll('[data-save]')) {
+      const d = button.dataset;
+      const label = button.querySelector('[data-save-label]');
+      views.push((ids) => {
+        const on = ids.includes(d.save);
+        button.setAttribute('aria-pressed', String(on));
+        button.dataset.variant = on ? 'primary' : 'outline';
+        label.textContent = on ? d.on : d.off;
+      });
+      button.addEventListener('click', () => {
+        const ids = read();
+        if (ids.includes(d.save)) remove(d.save, d);
+        else {
+          write([d.save, ...ids]);
+          toast(d.added, { label: d.open, onClick: () => location.assign(d.href) });
+        }
+      });
+      button.closest('[data-save-wrap]').hidden = false;
+    }
+
+    const box = document.querySelector('[data-saved]');
+    if (box) {
+      const d = box.dataset;
+      const list = box.querySelector('[data-saved-list]');
+      const cards = new Map([...list.children].map((li) => [li.dataset.id, li]));
+      const known = (ids) => [...new Set(ids)].filter((id) => cards.has(id));
+      const plural = new Intl.PluralRules(document.documentElement.lang);
+      const counted = (n) => fill(plural.select(n) === 'one' ? d.one : d.other, { count: n });
+      const from = box.querySelector('[data-saved-from]');
+      const count = box.querySelector('[data-saved-count]');
+      const empty = box.querySelector('[data-saved-empty]');
+      const shareWrap = box.querySelector('[data-saved-share-wrap]');
+      // A shared link (?ids=a,b) shows its own studies until the reader keeps them.
+      const param = new URLSearchParams(location.search).get('ids');
+      let shared = param ? known(param.split(',')) : [];
+      if (!shared.length) shared = null;
+
+      const show = () => {
+        const ids = shared ?? known(read());
+        for (const li of cards.values()) li.hidden = true;
+        for (const id of ids) {
+          const li = cards.get(id);
+          li.hidden = false;
+          list.append(li);
+        }
+        count.textContent = counted(ids.length);
+        count.hidden = !ids.length;
+        empty.hidden = ids.length > 0;
+        shareWrap.hidden = !ids.length || shared !== null;
+        list.toggleAttribute('data-shared', shared !== null);
+        from.hidden = shared === null;
+        if (shared) box.querySelector('[data-saved-from-text]').textContent = fill(d.shared, { count: counted(shared.length) });
+      };
+      views.push(show);
+
+      list.addEventListener('click', (e) => {
+        const button = e.target.closest('[data-unsave]');
+        if (!button) return;
+        const li = button.closest('li');
+        // Keep focus in the list: the next card's button, else the previous one, else the empty state.
+        const visible = [...cards.values()].filter((x) => !x.hidden);
+        const i = visible.indexOf(li);
+        const nextLi = visible[i + 1] ?? visible[i - 1];
+        remove(li.dataset.id, d);
+        (nextLi?.querySelector('[data-unsave]') ?? empty).focus();
+      });
+
+      box.querySelector('[data-saved-keep]').addEventListener('click', () => {
+        const mine = read();
+        write([...shared.filter((id) => !mine.includes(id)), ...mine]);
+        shared = null;
+        history.replaceState(null, '', location.pathname);
+        show();
+        toast(d.kept);
+      });
+
+      box.querySelector('[data-saved-share]').addEventListener('click', async () => {
+        try {
+          await navigator.clipboard.writeText(`${location.origin}${location.pathname}?ids=${known(read()).join(',')}`);
+          toast(d.copied);
+        } catch {
+          // The clipboard can be blocked; the list stays as it was.
+        }
+      });
+
+      document.querySelector('[data-saved-nojs]').hidden = true;
+      box.hidden = false;
+    }
+
+    const ids = read();
+    for (const view of views) view(ids);
+  }
+
   const form = document.querySelector('[data-filter]');
   const list = document.querySelector('[data-filter-list]');
   if (!form || !list) return;

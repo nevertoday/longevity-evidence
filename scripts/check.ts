@@ -8,6 +8,7 @@ import { FINGERPRINT_FILE, readFingerprints } from '../src/fingerprint.ts';
 import { escape } from '../src/html.ts';
 import { ENABLED_LOCALES } from '../src/locales.ts';
 import { loadUpstream, MYTH_VERDICTS } from '../src/model.ts';
+import { outFile, UNINDEXED_PAGES } from '../src/pages.ts';
 import { SITE_ORIGIN } from '../src/site.ts';
 import { loadUi } from '../src/ui.ts';
 
@@ -71,6 +72,9 @@ const fileFor = (urlPath: string) => (urlPath === '' || urlPath.endsWith('/') ? 
 // Cloudflare serves the nearest 404.html at any missing URL, so these are never indexed and link only root-absolute.
 const NOT_FOUND = ['404.html', ...ENABLED_LOCALES.map((l) => `${l.code}/404.html`)];
 const isNotFound = (file: string) => file === '404.html' || file.endsWith('/404.html');
+// Pages with their own URL that search engines must not index, such as the reader's saved list.
+const UNINDEXED = new Set(ENABLED_LOCALES.flatMap((l) => UNINDEXED_PAGES.map((page) => outFile(l.code, page))));
+for (const file of UNINDEXED) if (!files.has(file)) problems.push(`dist/${file} is missing`);
 for (const file of [...NOT_FOUND, 'sitemap.xml', 'robots.txt']) if (!files.has(file)) problems.push(`dist/${file} is missing`);
 const distText = (file: string) => (files.has(file) ? readFileSync(join('dist', file), 'utf8') : '');
 
@@ -151,7 +155,7 @@ for (const file of pages) {
   const description = /<meta name="description" content="([^"]+)">/.exec(text)?.[1];
   if (!description) problems.push(`${at}: empty or missing meta description`);
 
-  if (notFound) {
+  if (notFound || UNINDEXED.has(file)) {
     if (!text.includes('<meta name="robots" content="noindex">')) problems.push(`${at}: no robots noindex meta`);
     for (const [what, pattern] of [
       ['a canonical', /<link rel="canonical"/],
@@ -272,12 +276,13 @@ console.log(`home: no harms or no-effect study under "helps" (${homeCounts.join(
 console.log(`ui: src/ui/{${ENABLED_LOCALES.map((l) => l.code).join(',')}}.json have every key and placeholder of zh.json, and no value starts with TODO`);
 console.log(`pages: ${pages.length} HTML files, ${links} internal links and assets resolve`);
 console.log(`h1: every page has exactly one <h1>`);
-console.log(`head: every page has <html lang dir>, a <title> and a meta description; every page but 404.html has a unique <title>, its canonical URL and hreflang for ${codes}`);
+console.log(`head: every page has <html lang dir>, a <title> and a meta description; every page but 404.html has a unique <title>; every indexed page has its canonical URL and hreflang for ${codes}`);
 console.log(`json-ld: all ${ldBlocks} JSON-LD blocks parse`);
 console.log(`breadcrumbs: all ${crumbItems} BreadcrumbList items point to pages in dist/`);
 console.log(`medical: every study page has one MedicalWebPage that cites each of its sources (${citations} citations in ${up.studies.length * ENABLED_LOCALES.length} pages)`);
 console.log(`og: all ${ogPages} indexable pages have og:url equal to their canonical, and og:title and og:description equal to their <title> and meta description`);
 console.log(`sitemap: ${sitemap.size} URLs, exactly the indexable pages plus the root, each with the alternates its page's hreflang links name`);
 console.log(`robots: dist/robots.txt has "${sitemapLine}"`);
+console.log(`unindexed: ${[...UNINDEXED].map((f) => `dist/${f}`).join(', ')} are noindex with no canonical, hreflang, Open Graph tags or JSON-LD`);
 console.log(`404: ${NOT_FOUND.map((f) => `dist/${f}`).join(', ')} are noindex with no canonical, hreflang, Open Graph tags or JSON-LD, and all ${notFoundLinks} of their links and assets are root-absolute`);
 console.log('check passed');

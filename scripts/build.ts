@@ -5,7 +5,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { ENABLED_LOCALES, FALLBACK_LOCALE } from '../src/locales.ts';
 import { loadUpstream } from '../src/model.ts';
-import { alternates, outFile, pageUrl, renderPage, renderRoot, ROOT_URL, sitePages, type Page, type Site } from '../src/pages.ts';
+import { alternates, outFile, pageUrl, renderPage, renderRoot, ROOT_URL, sitePages, UNINDEXED_PAGES, type Page, type Site } from '../src/pages.ts';
 import { robotsTxt, sitemapXml } from '../src/seo.ts';
 import { loadUi } from '../src/ui.ts';
 
@@ -30,7 +30,7 @@ const site: Site = { up, langs: locales, explainedAt };
 const pages = sitePages(up);
 const notFound: Page = { kind: 'notfound' };
 for (const lang of locales) {
-  for (const page of [...pages, notFound]) write(outFile(lang.locale.code, page), renderPage(site, lang, page));
+  for (const page of [...pages, ...UNINDEXED_PAGES, notFound]) write(outFile(lang.locale.code, page), renderPage(site, lang, page));
 }
 write('index.html', renderRoot(site));
 // For a missing URL outside every language folder.
@@ -50,4 +50,4 @@ cpSync('src/assets', join(TMP, 'assets'), { recursive: true });
 
 rmSync(OUT, { recursive: true, force: true });
 renameSync(TMP, OUT);
-console.log(`dist/: ${pages.length * locales.length + 1} pages and ${locales.length + 1} not-found pages, ${locales.map((l) => l.locale.code).join(' + ')}, upstream ${up.source.commit.slice(0, 7)}`);
+console.log(`dist/: ${pages.length * locales.length + 1} indexed pages, ${UNINDEXED_PAGES.length * locales.length} unindexed and ${locales.length + 1} not-found pages, ${locales.map((l) => l.locale.code).join(' + ')}, upstream ${up.source.commit.slice(0, 7)}`);
