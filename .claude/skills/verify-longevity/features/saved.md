@@ -9,6 +9,7 @@ A reader saves studies to a list kept in this browser's localStorage (`healthy-s
 - `saved-page` at `/<lang>/saved/` shows the saved cards newest first, each with 移出清单. Removing moves focus to the next card's button, or to the empty state.
 - `saved-share` copies `/<lang>/saved/?ids=a,b` to the clipboard.
 - `saved-shared` opens such a link. It shows the named studies (unknown ids dropped), hides remove and share, and leaves the reader's own list alone until 存到我的清单 merges them in front without doubles.
+- `saved-summary` counts the shown studies by what the research found (有益 2, 有害 1 …), using the site's direction tags. It is not advice: a treatment trial in patients also counts as helps.
 - `saved-langs` uses the same ids on every language's page.
 - `saved-none` keeps every part hidden without JS or storage, and the list page explains why.
 
@@ -28,7 +29,7 @@ Preconditions:
 - **List.** Save walnuts too, click `[data-saved-link]`. The visible `[data-saved-list] > li` ids read `walnuts,coffee` and `[data-saved-count]` reads `2 项研究`.
 - **Undo.** Click walnuts' `[data-unsave]`, then the toast's `撤销` (`.xxd-toast__action`). The order is `walnuts,coffee` again.
 - **Shared.** Open `/zh/saved/?ids=eggs,coffee,no-such-study`. `[data-saved-from-text]` reads `这是别人分享给你的清单，共 2 项研究。` and storage is unchanged. `[data-saved-keep]` makes the list `eggs,walnuts,coffee` and drops the query.
-- **Proof.** Run `journeys/saved.json` (50 steps). The evidence holds `09-coffee-saved.png`, `17-list-zh-390.png`, `27-shared-zh-390.png`, `33-list-en-1440.png`, `35-list-ar-390.png` and `43-empty-zh-390.png`.
+- **Proof.** Run `journeys/saved.json` (52 steps). The evidence holds `09-coffee-saved.png`, `18-list-zh-390.png`, `29-shared-zh-390.png`, `35-list-en-1440.png`, `37-list-ar-390.png` and `45-empty-zh-390.png`.
 
 ## Gotchas
 

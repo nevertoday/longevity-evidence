@@ -136,6 +136,7 @@
   "study.source.status": "検証状況",
   "study.source.original": "原文で引用されたリンク",
   "study.related.title": "このテーマの他の研究",
+  "study.next": "次の質問",
   "study.back": "「{topic}」のすべての研究を見る",
 
   "myths.title": "よくある説、本当？間違い？",
@@ -165,6 +166,7 @@
   "saved.title": "マイリスト",
   "saved.description": "役に立った研究を保存して、あとで見返せます。リストはこの端末のブラウザの中だけに残ります。",
   "saved.intro": "保存した研究はすべてここにあります。リストはこの端末のブラウザの中だけに残り、ログインも送信もありません。",
+  "saved.summary": "研究の結果",
   "saved.link": "マイリスト：{count}",
   "saved.nojs": "マイリストを使うには、このサイトでJavaScriptとローカルストレージを使えるようにしてください。そのうえで研究ページの「マイリストに追加」を押すと、ここに表示されます。",
   "saved.empty": "リストはまだ空です。研究ページで「マイリストに追加」を押すと、ここに表示されます。",
@@ -196,6 +198,7 @@
   "studies.empty.title": "条件に合う研究がありません",
   "studies.empty.text": "別のキーワードを試すか、絞り込みを解除してください。",
   "studies.reset": "絞り込みを解除",
+  "studies.loosen": "「{value}」を外すと{count}",
 
   "notfound.title": "ページが見つかりません",
   "notfound.text": "アドレスが間違っているか、ページが移動した可能性があります。下のページやテーマから続けてご覧ください。",

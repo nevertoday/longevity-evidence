@@ -540,6 +540,78 @@
   display: none;
 }
 
+/* With no study shown, one button per filter that would bring some back. */
+.loosen {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-2);
+  margin: var(--space-4) 0 0;
+}
+
+.loosen:empty {
+  display: none;
+}
+
+/* My list: how many saved studies helped, harmed, showed no effect or were mixed. */
+.saved-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-4);
+  margin: 0 0 var(--space-5);
+}
+
+.saved-summary[hidden],
+.saved-summary__item[hidden] {
+  display: none;
+}
+
+.saved-summary__label {
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+
+.saved-summary__item {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1-5);
+}
+
+.saved-summary__n {
+  font-weight: var(--weight-medium);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Next question: the card after an article, showing only the question so the answer is a reason to click. */
+.next-study {
+  max-width: var(--read-width);
+  margin: var(--section-gap) 0 0;
+}
+
+.next-study__link {
+  gap: var(--space-2);
+  padding: var(--inset-lg-y) var(--inset-lg);
+}
+
+.next-study__kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1-5);
+  color: var(--muted);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+}
+
+[dir='rtl'] .next-study__kicker > :last-child {
+  scale: -1 1;
+}
+
+.next-study__question {
+  font: var(--weight-title) var(--text-xl) / var(--leading-xl) var(--font-title);
+  letter-spacing: var(--tracking-title);
+}
+
 /* Guess the study */
 
 .quiz {

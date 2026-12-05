@@ -136,6 +136,7 @@
   "study.source.status": "État de vérification",
   "study.source.original": "Lien cité dans l'original",
   "study.related.title": "Autres études sur ce thème",
+  "study.next": "Question suivante",
   "study.back": "Toutes les études dans « {topic} »",
 
   "myths.title": "Affirmations répandues : vrai ou faux ?",
@@ -165,6 +166,7 @@
   "saved.title": "Ma liste",
   "saved.description": "Gardez les études qui vous sont utiles et retrouvez-les plus tard. La liste reste dans le navigateur de cet appareil.",
   "saved.intro": "Toutes les études que vous avez gardées sont ici. La liste reste dans le navigateur de cet appareil : pas de compte, rien n'est envoyé.",
+  "saved.summary": "Ce que la recherche a trouvé",
   "saved.link": "Ma liste : {count}",
   "saved.nojs": "Ma liste a besoin que le navigateur autorise ce site à exécuter JavaScript et à utiliser le stockage local. Ensuite, choisissez « Ajouter à ma liste » sur une étude et elle apparaîtra ici.",
   "saved.empty": "Votre liste est vide. Ouvrez une étude et choisissez « Ajouter à ma liste » pour la retrouver ici.",
@@ -196,6 +198,7 @@
   "studies.empty.title": "Aucune étude ne correspond",
   "studies.empty.text": "Essayez un autre mot-clé ou effacez les filtres.",
   "studies.reset": "Effacer les filtres",
+  "studies.loosen": "Sans « {value} » : {count}",
 
   "notfound.title": "Page introuvable",
   "notfound.text": "L'adresse est peut-être mal saisie, ou la page a été déplacée. Poursuivez depuis l'une des pages ou l'un des thèmes ci-dessous.",

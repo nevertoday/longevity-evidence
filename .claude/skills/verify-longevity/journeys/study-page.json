@@ -1,22 +1,120 @@
 {
   "name": "study-page",
   "steps": [
-    { "go": "/zh/studies/alcohol/", "expectStatus": 200 },
-    { "read": "document.querySelector('h1.page-title').innerText", "label": "question heading" },
-    { "expect": "['todo','why','claim','caution','evidence','sources'].every(id => document.getElementById(id))", "label": "storyline sections in place" },
-    { "expect": "[...document.querySelectorAll('#todo, #why, #claim, #caution, #evidence, #sources')].map(e => e.id).join() === 'todo,why,claim,caution,evidence,sources'", "label": "storyline in reading order" },
-    { "read": "[...document.querySelectorAll('.section__note time')].map(t => t.getAttribute('datetime'))", "label": "data and revision dates" },
-    { "expect": "document.querySelectorAll('.section__note time').length === 2", "label": "both dates shown" },
-    { "expect": "document.querySelector('a.source__title[href^=\"https://pubmed.ncbi.nlm.nih.gov/\"]')", "label": "source links to PubMed" },
-    { "expect": "!document.querySelector('details.raw').open", "label": "raw data starts closed" },
-    { "click": "details.raw > summary" },
-    { "expect": "document.querySelector('details.raw').open", "label": "raw data opened by click" },
-    { "expect": "document.querySelector('details.raw').innerText.length > 200", "label": "raw data has upstream text" },
-    { "expect": "JSON.parse(document.querySelector('script[type=\"application/ld+json\"]').textContent)['@graph'].some(n => n['@type'] === 'MedicalWebPage')", "label": "MedicalWebPage structured data" },
-    { "snapshot": "alcohol" },
-    { "shot": "alcohol-raw-open" },
-    { "go": "/en/studies/alcohol/", "width": 1440 },
-    { "expect": "document.documentElement.lang === 'en' && document.querySelectorAll('.section__note time').length === 2", "label": "English page has the same storyline" },
-    { "shot": "alcohol-en-1440" }
+    {
+      "go": "/zh/studies/alcohol/",
+      "expectStatus": 200
+    },
+    {
+      "read": "document.querySelector('h1.page-title').innerText",
+      "label": "question heading"
+    },
+    {
+      "expect": "['todo','why','claim','caution','evidence','sources'].every(id => document.getElementById(id))",
+      "label": "storyline sections in place"
+    },
+    {
+      "expect": "[...document.querySelectorAll('#todo, #why, #claim, #caution, #evidence, #sources')].map(e => e.id).join() === 'todo,why,claim,caution,evidence,sources'",
+      "label": "storyline in reading order"
+    },
+    {
+      "read": "[...document.querySelectorAll('.section__note time')].map(t => t.getAttribute('datetime'))",
+      "label": "data and revision dates"
+    },
+    {
+      "expect": "document.querySelectorAll('.section__note time').length === 2",
+      "label": "both dates shown"
+    },
+    {
+      "expect": "document.querySelector('a.source__title[href^=\"https://pubmed.ncbi.nlm.nih.gov/\"]')",
+      "label": "source links to PubMed"
+    },
+    {
+      "expect": "!document.querySelector('details.raw').open",
+      "label": "raw data starts closed"
+    },
+    {
+      "click": "details.raw > summary"
+    },
+    {
+      "expect": "document.querySelector('details.raw').open",
+      "label": "raw data opened by click"
+    },
+    {
+      "expect": "document.querySelector('details.raw').innerText.length > 200",
+      "label": "raw data has upstream text"
+    },
+    {
+      "expect": "JSON.parse(document.querySelector('script[type=\"application/ld+json\"]').textContent)['@graph'].some(n => n['@type'] === 'MedicalWebPage')",
+      "label": "MedicalWebPage structured data"
+    },
+    {
+      "snapshot": "alcohol"
+    },
+    {
+      "shot": "alcohol-raw-open"
+    },
+    {
+      "go": "/en/studies/alcohol/",
+      "width": 1440
+    },
+    {
+      "expect": "document.documentElement.lang === 'en' && document.querySelectorAll('.section__note time').length === 2",
+      "label": "English page has the same storyline"
+    },
+    {
+      "shot": "alcohol-en-1440"
+    },
+    {
+      "go": "/zh/studies/coffee/"
+    },
+    {
+      "read": "document.querySelector('.next-study__question').textContent",
+      "label": "next question after coffee"
+    },
+    {
+      "expect": "document.querySelector('.next-study__link').getAttribute('href').endsWith('/studies/alcohol/') && !document.querySelector('.next-study__link .xxd-badge[data-direction]')",
+      "label": "next is alcohol, shown without its answer"
+    },
+    {
+      "expect": "![...document.querySelectorAll('[aria-labelledby=related] a.study-card')].some(a => a.getAttribute('href').endsWith('/studies/alcohol/'))",
+      "label": "related cards do not repeat the next study"
+    },
+    {
+      "read": "document.querySelector('.next-study').scrollIntoView({ block: 'center' })"
+    },
+    {
+      "shot": "next-coffee-zh-390",
+      "viewport": true
+    },
+    {
+      "click": ".next-study__link",
+      "nav": true
+    },
+    {
+      "expect": "location.pathname === '/zh/studies/alcohol/'",
+      "label": "next question opens alcohol"
+    },
+    {
+      "go": "/zh/studies/covid-pandemic/"
+    },
+    {
+      "expect": "document.querySelector('.next-study__link').getAttribute('href').endsWith('/studies/potassium-salt/')",
+      "label": "the last study wraps round to the first"
+    },
+    {
+      "go": "/ar/studies/coffee/"
+    },
+    {
+      "expect": "getComputedStyle(document.querySelector('.next-study__kicker > :last-child')).scale === '-1 1'",
+      "label": "arrow points left in Arabic"
+    },
+    {
+      "read": "document.querySelector('.next-study').scrollIntoView({ block: 'center' })"
+    },
+    {
+      "shot": "next-coffee-ar-390",
+      "viewport": true
+    }
   ]
 }

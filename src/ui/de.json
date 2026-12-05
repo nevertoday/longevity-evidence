@@ -136,6 +136,7 @@
   "study.source.status": "Prüfstatus",
   "study.source.original": "Im Original zitierter Link",
   "study.related.title": "Mehr zu diesem Thema",
+  "study.next": "Nächste Frage",
   "study.back": "Alle Studien zu „{topic}“",
 
   "myths.title": "Verbreitete Aussagen: wahr oder falsch?",
@@ -165,6 +166,7 @@
   "saved.title": "Meine Liste",
   "saved.description": "Speichern Sie Studien, die Ihnen nützen, und finden Sie sie später wieder. Die Liste bleibt im Browser dieses Geräts.",
   "saved.intro": "Hier stehen alle Studien, die Sie gespeichert haben. Die Liste bleibt im Browser dieses Geräts: ohne Anmeldung, nichts wird hochgeladen.",
+  "saved.summary": "Was die Forschung fand",
   "saved.link": "Meine Liste: {count}",
   "saved.nojs": "Meine Liste braucht einen Browser, der dieser Website JavaScript und lokalen Speicher erlaubt. Danach wählen Sie bei einer Studie „Zu meiner Liste“, und sie erscheint hier.",
   "saved.empty": "Ihre Liste ist leer. Öffnen Sie eine Studie und wählen Sie „Zu meiner Liste“, dann steht sie hier.",
@@ -196,6 +198,7 @@
   "studies.empty.title": "Keine passenden Studien",
   "studies.empty.text": "Versuchen Sie ein anderes Stichwort oder löschen Sie die Filter.",
   "studies.reset": "Filter löschen",
+  "studies.loosen": "Ohne „{value}“: {count}",
 
   "notfound.title": "Seite nicht gefunden",
   "notfound.text": "Die Adresse ist vielleicht falsch geschrieben, oder die Seite wurde verschoben. Lesen Sie über eine der Seiten oder eines der Themen unten weiter.",

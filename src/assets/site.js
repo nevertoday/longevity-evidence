@@ -277,6 +277,8 @@
       const count = box.querySelector('[data-saved-count]');
       const empty = box.querySelector('[data-saved-empty]');
       const shareWrap = box.querySelector('[data-saved-share-wrap]');
+      const summary = box.querySelector('[data-saved-summary]');
+      const summaryItems = [...summary.querySelectorAll('[data-summary]')];
       // A shared link (?ids=a,b) shows its own studies until the reader keeps them.
       const param = new URLSearchParams(location.search).get('ids');
       let shared = param ? known(param.split(',')) : [];
@@ -292,6 +294,13 @@
         }
         count.textContent = counted(ids.length);
         count.hidden = !ids.length;
+        // How many of the shown studies helped, harmed, showed no effect or were mixed.
+        for (const item of summaryItems) {
+          const n = ids.filter((id) => cards.get(id).dataset.direction === item.dataset.summary).length;
+          item.querySelector('[data-n]').textContent = String(n);
+          item.hidden = !n;
+        }
+        summary.hidden = !ids.length;
         empty.hidden = ids.length > 0;
         shareWrap.hidden = !ids.length || shared !== null;
         list.toggleAttribute('data-shared', shared !== null);
@@ -349,19 +358,54 @@
   const fields = ['q', 'topic', 'grade', 'direction'];
   const selects = fields.filter((name) => form.elements[name].tagName === 'SELECT');
 
+  const loosen = empty.querySelector('[data-filter-loosen]');
+  const plural = new Intl.PluralRules(document.documentElement.lang);
+  const counted = (n) => fill(plural.select(n) === 'one' ? empty.dataset.one : empty.dataset.other, { count: n });
+  // Whether a card passes every filter except `skip`.
+  const matches = ({ el, text }, skip) => {
+    const words = skip === 'q' ? [] : normalize(form.elements.q.value).split(/\s+/).filter(Boolean);
+    return (
+      selects.every((name) => name === skip || !form.elements[name].value || el.dataset[name] === form.elements[name].value) &&
+      words.every((w) => text.includes(w))
+    );
+  };
+
   const apply = () => {
-    const words = normalize(form.elements.q.value).split(/\s+/).filter(Boolean);
     let shown = 0;
-    for (const { el, text } of items) {
-      const match =
-        selects.every((name) => !form.elements[name].value || el.dataset[name] === form.elements[name].value) &&
-        words.every((w) => text.includes(w));
-      el.hidden = !match;
+    for (const item of items) {
+      const match = matches(item);
+      item.el.hidden = !match;
       if (match) shown++;
     }
     count.textContent = count.dataset.filterCount.replace('{shown}', shown).replace('{total}', items.length);
     empty.hidden = shown > 0;
     reset.hidden = !fields.some((name) => form.elements[name].value);
+    // With nothing shown, offer to drop each filter that would bring studies back, saying how many.
+    loosen.replaceChildren(
+      ...(shown
+        ? []
+        : fields
+            .filter((name) => form.elements[name].value)
+            .map((name) => [name, items.filter((item) => matches(item, name)).length])
+            .filter(([, n]) => n)
+            .map(([name, n]) => {
+              const field = form.elements[name];
+              const value = field.tagName === 'SELECT' ? field.selectedOptions[0].textContent : field.value.trim();
+              const button = Object.assign(document.createElement('button'), {
+                type: 'button',
+                className: 'xxd-btn',
+                textContent: fill(empty.dataset.loosen, { value, count: counted(n) }),
+              });
+              button.dataset.variant = 'outline';
+              button.dataset.size = 'sm';
+              button.addEventListener('click', () => {
+                field.value = '';
+                apply();
+                list.querySelector('li:not([hidden]) a')?.focus();
+              });
+              return button;
+            })),
+    );
 
     const params = new URLSearchParams();
     for (const name of fields) if (form.elements[name].value) params.set(name, form.elements[name].value.trim());

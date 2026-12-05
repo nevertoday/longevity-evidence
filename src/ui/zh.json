@@ -136,6 +136,7 @@
   "study.source.status": "核验状态",
   "study.source.original": "原版引用的链接",
   "study.related.title": "同一话题的其他研究",
+  "study.next": "下一个问题",
   "study.back": "看「{topic}」的全部研究",
 
   "myths.title": "流行说法，真的假的？",
@@ -165,6 +166,7 @@
   "saved.title": "我的清单",
   "saved.description": "把觉得有用的研究存下来，下次打开直接看。清单只存在你这台设备的浏览器里。",
   "saved.intro": "你存下的研究都在这里。清单只存在这台设备的浏览器里，不用登录，也不会上传。",
+  "saved.summary": "研究结果",
   "saved.link": "我的清单：{count}",
   "saved.nojs": "我的清单需要浏览器允许本站运行 JavaScript 和使用本地存储。允许以后，在研究页点「加入我的清单」，它就会出现在这里。",
   "saved.empty": "清单还是空的。打开任何一项研究，点「加入我的清单」，它就会出现在这里。",
@@ -196,6 +198,7 @@
   "studies.empty.title": "没有符合条件的研究",
   "studies.empty.text": "换个关键词，或清除筛选。",
   "studies.reset": "清除筛选",
+  "studies.loosen": "去掉「{value}」，有 {count}",
 
   "notfound.title": "找不到这个页面",
   "notfound.text": "地址可能有误，或者页面已经移走了。可以从下面的页面或话题接着看。",

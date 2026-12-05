@@ -455,6 +455,13 @@ function effectSection(ctx: Ctx, s: Study): Html | null {
   );
 }
 
+// The study after this one in the order the full list uses (topic, then grade), wrapping round at the end. The card
+// shows only the question, so the answer is still a reason to click.
+function nextStudy(studies: readonly Study[], s: Study): Study {
+  const order = byTopicThenGrade(studies);
+  return order[(order.indexOf(s) + 1) % order.length]!;
+}
+
 // Adds the study to the reader's list, or takes it off. site.js shows it only when this browser can keep the list.
 function saveButton(ctx: Ctx, s: Study): Html {
   const { t } = ctx;
@@ -498,7 +505,8 @@ function studyPage(ctx: Ctx, s: Study): Content {
     ...tx.sources.map((n) => n.note),
   ].join('\n');
   const terms = g.glossary.filter((entry) => termPattern(entry.term).test(shown));
-  const related = sortByGrade(up.studies.filter((r) => r.topic === s.topic && r !== s)).slice(0, RELATED);
+  const next = nextStudy(up.studies, s);
+  const related = sortByGrade(up.studies.filter((r) => r.topic === s.topic && r !== s && r !== next)).slice(0, RELATED);
 
   return {
     title: e.question,
@@ -560,6 +568,11 @@ ${terms.length ? html`<h3 class="raw__heading">${t('study.terms.title')}</h3>${g
 </div>
 </details>
 </article>
+<nav class="next-study" aria-label="${t('study.next')}"><a class="xxd-card next-study__link" href="${link(ctx, { kind: 'study', study: next })}">
+<span class="next-study__kicker">${t('study.next')}${icon('ArrowRight', 14)}</span>
+${topicLabel(ctx, next.topic)}
+<span class="next-study__question">${next.explain[ctx.locale.code].question}</span>
+</a></nav>
 ${related.length
   ? section(
       'related',
@@ -615,8 +628,11 @@ function savedPage(ctx: Ctx): Content {
 <div class="xxd-card saved-from" data-saved-from hidden><p class="saved-from__text" data-saved-from-text></p>
 <p class="saved-actions"><button class="xxd-btn" data-variant="primary" type="button" data-saved-keep>${icon('BookmarkPlus', 14)}${t('saved.keep')}</button><a class="xxd-link" href="${link(ctx, { kind: 'saved' })}">${t('saved.mine')}</a></p></div>
 <p class="section__intro" data-saved-count></p>
+<p class="saved-summary" data-saved-summary hidden><span class="saved-summary__label">${t('saved.summary')}</span>${DIRECTIONS.map(
+      (d) => html`<span class="saved-summary__item" data-summary="${d}" hidden>${directionChip(ctx, d)}<span class="saved-summary__n" data-n></span></span>`,
+    )}</p>
 <ul class="card-grid saved-list" data-saved-list>${byTopicThenGrade(up.studies).map(
-      (s) => html`<li data-id="${s.id}" hidden>${studyCard(ctx, s, 2)}<p class="saved-list__actions"><button class="xxd-btn" data-variant="ghost" data-size="sm" type="button" data-unsave>${icon('BookmarkX', 14)}${t('saved.remove')}</button></p></li>`,
+      (s) => html`<li data-id="${s.id}" data-direction="${s.direction}" hidden>${studyCard(ctx, s, 2)}<p class="saved-list__actions"><button class="xxd-btn" data-variant="ghost" data-size="sm" type="button" data-unsave>${icon('BookmarkX', 14)}${t('saved.remove')}</button></p></li>`,
     )}</ul>
 <div class="xxd-empty" data-saved-empty tabindex="-1" hidden><i data-xxd-icon="Bookmark"></i><p class="xxd-empty__text">${t('saved.empty')}</p><p class="more"><a class="xxd-link" href="${link(ctx, { kind: 'studies' })}">${t('nav.studies')}</a></p></div>
 <p class="saved-actions" data-saved-share-wrap hidden><button class="xxd-btn" data-variant="outline" type="button" data-saved-share>${icon('Link', 14)}${t('saved.share')}</button></p>
@@ -657,7 +673,7 @@ function studiesPage(ctx: Ctx): Content {
 <ul class="card-grid" data-filter-list>${byTopicThenGrade(up.studies).map(
       (s) => html`<li data-topic="${s.topic}" data-grade="${s.grade}" data-direction="${s.direction}" data-search="${search(s)}">${studyCard(ctx, s, 2)}</li>`,
     )}</ul>
-<div class="xxd-empty" data-filter-empty hidden><i data-xxd-icon="SearchX"></i><p class="xxd-empty__title">${t('studies.empty.title')}</p><p class="xxd-empty__text">${t('studies.empty.text')}</p></div>`,
+<div class="xxd-empty" data-filter-empty hidden data-loosen="${t('studies.loosen', { value: '{value}', count: '{count}' })}" data-one="${t('count.studies.one', { count: '{count}' })}" data-other="${t('count.studies.other', { count: '{count}' })}"><i data-xxd-icon="SearchX"></i><p class="xxd-empty__title">${t('studies.empty.title')}</p><p class="xxd-empty__text">${t('studies.empty.text')}</p><p class="loosen" data-filter-loosen></p></div>`,
   };
 }
 

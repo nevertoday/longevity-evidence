@@ -1,55 +1,190 @@
 {
   "name": "saved",
   "steps": [
-    { "go": "/zh/studies/coffee/", "expectStatus": 200 },
-    { "read": "localStorage.removeItem('healthy-saved')" },
-    { "go": "/zh/studies/coffee/" },
-    { "expect": "!document.querySelector('[data-save-wrap]').hidden && !document.querySelector('[data-saved-link]').hidden && document.querySelector('[data-saved-badge]').hidden", "label": "save button and list icon show, no count yet" },
-    { "click": "[data-save]" },
-    { "waitFor": "document.querySelector('.xxd-toast')" },
-    { "expect": "document.querySelector('[data-save]').getAttribute('aria-pressed') === 'true' && document.querySelector('[data-save-label]').textContent === '已在我的清单' && document.querySelector('[data-saved-badge]').textContent === '1'", "label": "saved: button pressed, header count 1" },
-    { "read": "document.querySelector('.xxd-toast').innerText", "label": "toast after saving" },
-    { "shot": "coffee-saved", "viewport": true },
-    { "go": "/zh/studies/walnuts/" },
-    { "click": "[data-save]" },
-    { "expect": "document.querySelector('[data-saved-badge]').textContent === '2'", "label": "header count 2" },
-    { "click": "[data-saved-link]", "nav": true },
-    { "expect": "location.pathname === '/zh/saved/' && document.querySelector('[data-saved-link]').getAttribute('aria-current') === 'page'", "label": "header icon opens my list" },
-    { "expect": "[...document.querySelectorAll('[data-saved-list] > li:not([hidden])')].map(li => li.dataset.id).join() === 'walnuts,coffee'", "label": "newest first: walnuts, coffee" },
-    { "expect": "document.querySelector('[data-saved-count]').textContent === '2 项研究' && document.querySelector('[data-saved-nojs]').hidden && document.querySelector('[data-saved-empty]').hidden", "label": "count line, no fallback text, no empty state" },
-    { "shot": "list-zh-390" },
-    { "click": "[data-saved-list] > li[data-id=walnuts] [data-unsave]" },
-    { "expect": "[...document.querySelectorAll('[data-saved-list] > li:not([hidden])')].map(li => li.dataset.id).join() === 'coffee' && document.activeElement === document.querySelector('li[data-id=coffee] [data-unsave]')", "label": "removed walnuts, focus on the next card's button" },
-    { "waitFor": "[...document.querySelectorAll('.xxd-toast__action')].some(b => b.textContent === '撤销')" },
-    { "click": ".xxd-toast__action", "text": "撤销" },
-    { "expect": "[...document.querySelectorAll('[data-saved-list] > li:not([hidden])')].map(li => li.dataset.id).join() === 'walnuts,coffee' && document.querySelector('[data-saved-badge]').textContent === '2'", "label": "undo puts walnuts back first" },
-    { "go": "/zh/saved/?ids=eggs,coffee,no-such-study" },
-    { "expect": "!document.querySelector('[data-saved-from]').hidden && document.querySelector('[data-saved-from-text]').textContent === '这是别人分享给你的清单，共 2 项研究。'", "label": "shared link names 2 known studies" },
-    { "expect": "[...document.querySelectorAll('[data-saved-list] > li:not([hidden])')].map(li => li.dataset.id).join() === 'eggs,coffee' && getComputedStyle(document.querySelector('li[data-id=eggs] .saved-list__actions')).display === 'none' && document.querySelector('[data-saved-share-wrap]').hidden", "label": "shared view: its studies, no remove or share buttons" },
-    { "expect": "JSON.parse(localStorage.getItem('healthy-saved')).join() === 'walnuts,coffee'", "label": "opening a shared link changes nothing yet" },
-    { "shot": "shared-zh-390" },
-    { "click": "[data-saved-keep]" },
-    { "expect": "location.search === '' && document.querySelector('[data-saved-from]').hidden && [...document.querySelectorAll('[data-saved-list] > li:not([hidden])')].map(li => li.dataset.id).join() === 'eggs,walnuts,coffee'", "label": "kept: eggs joins my list, nothing doubled" },
-    { "go": "/en/saved/", "width": 1440 },
-    { "expect": "[...document.querySelectorAll('[data-saved-list] > li:not([hidden])')].map(li => li.dataset.id).join() === 'eggs,walnuts,coffee' && document.querySelector('[data-saved-count]').textContent === '3 studies'", "label": "the same list in English" },
-    { "read": "document.querySelector('[data-saved-link]').getAttribute('aria-label')", "label": "header icon label" },
-    { "shot": "list-en-1440" },
-    { "go": "/ar/saved/" },
-    { "shot": "list-ar-390" },
-    { "go": "/zh/studies/eggs/" },
-    { "click": "[data-save]" },
-    { "expect": "document.querySelector('[data-save]').getAttribute('aria-pressed') === 'false' && document.querySelector('[data-saved-badge]').textContent === '2'", "label": "the study page button also removes" },
-    { "read": "localStorage.setItem('healthy-saved', JSON.stringify(['coffee']))" },
-    { "go": "/zh/saved/" },
-    { "click": "li[data-id=coffee] [data-unsave]" },
-    { "expect": "!document.querySelector('[data-saved-empty]').hidden && document.activeElement === document.querySelector('[data-saved-empty]') && document.querySelector('[data-saved-link] [data-saved-badge]').hidden && document.querySelector('[data-saved-share-wrap]').hidden", "label": "removing the last one shows the empty state and moves focus there" },
-    { "shot": "empty-zh-390" },
-    { "read": "localStorage.setItem('healthy-saved', 'not json')" },
-    { "go": "/zh/saved/" },
-    { "expect": "!document.querySelector('[data-saved-empty]').hidden", "label": "a broken stored value reads as an empty list" },
-    { "go": "/zh/saved/", "noScript": true },
-    { "expect": "!document.querySelector('[data-saved-nojs]').hidden && document.querySelector('[data-saved]').hidden && document.querySelector('[data-saved-link]').hidden", "label": "without JS: the explanation shows, the list and icon stay hidden" },
-    { "go": "/zh/studies/coffee/", "noScript": true },
-    { "expect": "document.querySelector('[data-save-wrap]').hidden", "label": "without JS the save button stays hidden" }
+    {
+      "go": "/zh/studies/coffee/",
+      "expectStatus": 200
+    },
+    {
+      "read": "localStorage.removeItem('healthy-saved')"
+    },
+    {
+      "go": "/zh/studies/coffee/"
+    },
+    {
+      "expect": "!document.querySelector('[data-save-wrap]').hidden && !document.querySelector('[data-saved-link]').hidden && document.querySelector('[data-saved-badge]').hidden",
+      "label": "save button and list icon show, no count yet"
+    },
+    {
+      "click": "[data-save]"
+    },
+    {
+      "waitFor": "document.querySelector('.xxd-toast')"
+    },
+    {
+      "expect": "document.querySelector('[data-save]').getAttribute('aria-pressed') === 'true' && document.querySelector('[data-save-label]').textContent === '已在我的清单' && document.querySelector('[data-saved-badge]').textContent === '1'",
+      "label": "saved: button pressed, header count 1"
+    },
+    {
+      "read": "document.querySelector('.xxd-toast').innerText",
+      "label": "toast after saving"
+    },
+    {
+      "shot": "coffee-saved",
+      "viewport": true
+    },
+    {
+      "go": "/zh/studies/walnuts/"
+    },
+    {
+      "click": "[data-save]"
+    },
+    {
+      "expect": "document.querySelector('[data-saved-badge]').textContent === '2'",
+      "label": "header count 2"
+    },
+    {
+      "click": "[data-saved-link]",
+      "nav": true
+    },
+    {
+      "expect": "location.pathname === '/zh/saved/' && document.querySelector('[data-saved-link]').getAttribute('aria-current') === 'page'",
+      "label": "header icon opens my list"
+    },
+    {
+      "expect": "[...document.querySelectorAll('[data-saved-list] > li:not([hidden])')].map(li => li.dataset.id).join() === 'walnuts,coffee'",
+      "label": "newest first: walnuts, coffee"
+    },
+    {
+      "expect": "document.querySelector('[data-saved-count]').textContent === '2 项研究' && document.querySelector('[data-saved-nojs]').hidden && document.querySelector('[data-saved-empty]').hidden",
+      "label": "count line, no fallback text, no empty state"
+    },
+    {
+      "expect": "[...document.querySelectorAll('[data-summary]:not([hidden])')].map(x => x.dataset.summary + x.querySelector('[data-n]').textContent).join() === 'helps2' && !document.querySelector('[data-saved-summary]').hidden",
+      "label": "summary: 2 helped"
+    },
+    {
+      "shot": "list-zh-390"
+    },
+    {
+      "click": "[data-saved-list] > li[data-id=walnuts] [data-unsave]"
+    },
+    {
+      "expect": "[...document.querySelectorAll('[data-saved-list] > li:not([hidden])')].map(li => li.dataset.id).join() === 'coffee' && document.activeElement === document.querySelector('li[data-id=coffee] [data-unsave]')",
+      "label": "removed walnuts, focus on the next card's button"
+    },
+    {
+      "waitFor": "[...document.querySelectorAll('.xxd-toast__action')].some(b => b.textContent === '撤销')"
+    },
+    {
+      "click": ".xxd-toast__action",
+      "text": "撤销"
+    },
+    {
+      "expect": "[...document.querySelectorAll('[data-saved-list] > li:not([hidden])')].map(li => li.dataset.id).join() === 'walnuts,coffee' && document.querySelector('[data-saved-badge]').textContent === '2'",
+      "label": "undo puts walnuts back first"
+    },
+    {
+      "go": "/zh/saved/?ids=eggs,coffee,no-such-study"
+    },
+    {
+      "expect": "!document.querySelector('[data-saved-from]').hidden && document.querySelector('[data-saved-from-text]').textContent === '这是别人分享给你的清单，共 2 项研究。'",
+      "label": "shared link names 2 known studies"
+    },
+    {
+      "expect": "[...document.querySelectorAll('[data-saved-list] > li:not([hidden])')].map(li => li.dataset.id).join() === 'eggs,coffee' && getComputedStyle(document.querySelector('li[data-id=eggs] .saved-list__actions')).display === 'none' && document.querySelector('[data-saved-share-wrap]').hidden",
+      "label": "shared view: its studies, no remove or share buttons"
+    },
+    {
+      "expect": "JSON.parse(localStorage.getItem('healthy-saved')).join() === 'walnuts,coffee'",
+      "label": "opening a shared link changes nothing yet"
+    },
+    {
+      "expect": "[...document.querySelectorAll('[data-summary]:not([hidden])')].map(x => x.dataset.summary + x.querySelector('[data-n]').textContent).join() === 'helps1,harms1'",
+      "label": "summary of the shared list: 1 helped, 1 harmed"
+    },
+    {
+      "shot": "shared-zh-390"
+    },
+    {
+      "click": "[data-saved-keep]"
+    },
+    {
+      "expect": "location.search === '' && document.querySelector('[data-saved-from]').hidden && [...document.querySelectorAll('[data-saved-list] > li:not([hidden])')].map(li => li.dataset.id).join() === 'eggs,walnuts,coffee'",
+      "label": "kept: eggs joins my list, nothing doubled"
+    },
+    {
+      "go": "/en/saved/",
+      "width": 1440
+    },
+    {
+      "expect": "[...document.querySelectorAll('[data-saved-list] > li:not([hidden])')].map(li => li.dataset.id).join() === 'eggs,walnuts,coffee' && document.querySelector('[data-saved-count]').textContent === '3 studies'",
+      "label": "the same list in English"
+    },
+    {
+      "read": "document.querySelector('[data-saved-link]').getAttribute('aria-label')",
+      "label": "header icon label"
+    },
+    {
+      "shot": "list-en-1440"
+    },
+    {
+      "go": "/ar/saved/"
+    },
+    {
+      "shot": "list-ar-390"
+    },
+    {
+      "go": "/zh/studies/eggs/"
+    },
+    {
+      "click": "[data-save]"
+    },
+    {
+      "expect": "document.querySelector('[data-save]').getAttribute('aria-pressed') === 'false' && document.querySelector('[data-saved-badge]').textContent === '2'",
+      "label": "the study page button also removes"
+    },
+    {
+      "read": "localStorage.setItem('healthy-saved', JSON.stringify(['coffee']))"
+    },
+    {
+      "go": "/zh/saved/"
+    },
+    {
+      "click": "li[data-id=coffee] [data-unsave]"
+    },
+    {
+      "expect": "!document.querySelector('[data-saved-empty]').hidden && document.activeElement === document.querySelector('[data-saved-empty]') && document.querySelector('[data-saved-link] [data-saved-badge]').hidden && document.querySelector('[data-saved-share-wrap]').hidden",
+      "label": "removing the last one shows the empty state and moves focus there"
+    },
+    {
+      "shot": "empty-zh-390"
+    },
+    {
+      "read": "localStorage.setItem('healthy-saved', 'not json')"
+    },
+    {
+      "go": "/zh/saved/"
+    },
+    {
+      "expect": "!document.querySelector('[data-saved-empty]').hidden",
+      "label": "a broken stored value reads as an empty list"
+    },
+    {
+      "go": "/zh/saved/",
+      "noScript": true
+    },
+    {
+      "expect": "!document.querySelector('[data-saved-nojs]').hidden && document.querySelector('[data-saved]').hidden && document.querySelector('[data-saved-link]').hidden",
+      "label": "without JS: the explanation shows, the list and icon stay hidden"
+    },
+    {
+      "go": "/zh/studies/coffee/",
+      "noScript": true
+    },
+    {
+      "expect": "document.querySelector('[data-save-wrap]').hidden",
+      "label": "without JS the save button stays hidden"
+    }
   ]
 }

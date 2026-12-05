@@ -11,6 +11,7 @@ The study list shows all 64 studies and lets a reader narrow them by keyword, to
 - `list-reset` shows `[data-filter-reset]` only while a filter is set, and clears every filter and the URL query.
 - `list-url` writes filters to the query string and restores them from a shared link.
 - `list-nojs` keeps the form hidden and all 64 cards visible when scripts are off.
+- `list-loosen` offers, when nothing matches, one button per active filter that would bring studies back, naming the filter and the count. Clicking one clears that filter and moves focus to the first card.
 
 ## How to get to it (user POV)
 
@@ -30,7 +31,8 @@ Preconditions:
 - **Reset.** Step `{ "click": "[data-filter-reset]" }`. The count returns to `64 / 64`, the query string is empty and the reset link is hidden.
 - **Shared link.** Step `{ "go": "/zh/studies/?topic=drinking&grade=B" }`. The selects hold `drinking` and `B`, and the count reads `显示 7 / 64 项`.
 - **No JavaScript.** Step `{ "go": "/zh/studies/?topic=drinking", "noScript": true }`. `[data-filter-list] > *` has 64 children.
-- **Proof.** Run `journeys/study-list.json`. The evidence holds `14-filtered.png`, `17-empty.png` and `27-nojs.png`.
+- **Loosen.** Open `/zh/studies/?topic=sleep&grade=A`. Nothing matches, and `[data-filter-loosen] button` reads `去掉「睡眠」，有 6 项研究` and `去掉「证据很强」，有 3 项研究`. The second leaves 3 sleep studies and the URL `?topic=sleep`.
+- **Proof.** Run `journeys/study-list.json`. The evidence holds `14-filtered.png`, `17-empty.png`, `27-nojs.png` and `32-loosen-zh-390.png`.
 
 ## Gotchas
 

@@ -136,6 +136,7 @@
   "study.source.status": "Check status",
   "study.source.original": "Link cited in the original",
   "study.related.title": "More on this topic",
+  "study.next": "Next question",
   "study.back": "All studies on {topic}",
 
   "myths.title": "Popular claims: true or false?",
@@ -165,6 +166,7 @@
   "saved.title": "My list",
   "saved.description": "Save the studies you find useful and come back to them. The list stays in this device's browser.",
   "saved.intro": "Every study you saved is here. The list stays in this device's browser: no sign-in, nothing uploaded.",
+  "saved.summary": "What the research found",
   "saved.link": "My list: {count}",
   "saved.nojs": "My list needs your browser to let this site run JavaScript and use local storage. Once it does, choose \"Add to my list\" on any study and it will appear here.",
   "saved.empty": "Your list is empty. Open any study and choose \"Add to my list\" to see it here.",
@@ -196,6 +198,7 @@
   "studies.empty.title": "No studies match",
   "studies.empty.text": "Try another keyword or clear the filters.",
   "studies.reset": "Clear filters",
+  "studies.loosen": "Without “{value}”: {count}",
 
   "notfound.title": "Page not found",
   "notfound.text": "The address may be mistyped, or the page has moved. Carry on from one of the pages or topics below.",

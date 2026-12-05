@@ -136,6 +136,7 @@
   "study.source.status": "Estado de verificación",
   "study.source.original": "Enlace citado en el original",
   "study.related.title": "Más sobre este tema",
+  "study.next": "Siguiente pregunta",
   "study.back": "Todos los estudios sobre «{topic}»",
 
   "myths.title": "Afirmaciones populares: ¿cierto o falso?",
@@ -165,6 +166,7 @@
   "saved.title": "Mi lista",
   "saved.description": "Guarda los estudios que te resulten útiles y vuelve a ellos cuando quieras. La lista se queda en el navegador de este dispositivo.",
   "saved.intro": "Aquí están todos los estudios que guardaste. La lista se queda en el navegador de este dispositivo: sin iniciar sesión y sin subir nada.",
+  "saved.summary": "Lo que encontró la investigación",
   "saved.link": "Mi lista: {count}",
   "saved.nojs": "Mi lista necesita que el navegador permita a este sitio ejecutar JavaScript y usar el almacenamiento local. Cuando lo permita, elige «Añadir a mi lista» en cualquier estudio y aparecerá aquí.",
   "saved.empty": "Tu lista está vacía. Abre cualquier estudio y elige «Añadir a mi lista» para verlo aquí.",
@@ -196,6 +198,7 @@
   "studies.empty.title": "No hay estudios que coincidan",
   "studies.empty.text": "Prueba con otra palabra clave o borra los filtros.",
   "studies.reset": "Borrar filtros",
+  "studies.loosen": "Sin «{value}»: {count}",
 
   "notfound.title": "No encontramos esta página",
   "notfound.text": "Puede que la dirección esté mal escrita o que la página se haya movido. Sigue desde una de las páginas o temas de abajo.",
