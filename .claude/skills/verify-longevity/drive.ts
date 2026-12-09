@@ -20,17 +20,50 @@ const PIDS = join(EVIDENCE, 'pids.json');
 
 // One journey is a list of steps. Each step does one thing and every step is logged with its result.
 type Step =
-  | { go: string; width?: 390 | 1440; scheme?: 'light' | 'dark'; acceptLanguage?: string; noScript?: boolean; expectStatus?: number }
+  | { go: string; width?: 390 | 1440; scheme?: 'light' | 'dark'; acceptLanguage?: string; noScript?: boolean; expectStatus?: number; cpu?: number; slow?: boolean } // cpu: CPU slowdown factor (4 = a mid-range phone); slow: Lighthouse's slow 4G (150 ms, 1.6 Mbps down)
   | { click: string; text?: string; nav?: boolean } // real mouse press and release at the centre of the first match (whose visible text is `text`, if given)
   | { type: string; text: string } // focus the field, select what is in it, and type over it
   | { choose: string; value: string } // pick an <select> option (see Gotchas in features/README.md)
-  | { press: 'Escape' | 'Enter' | 'Tab' | 'ArrowDown' | 'ArrowUp' | 'Space' }
+  | { press: 'Escape' | 'Enter' | 'Tab' | 'ArrowDown' | 'ArrowUp' | 'ArrowLeft' | 'ArrowRight' | 'Space' | 'Slash' }
   | { waitFor: string; timeout?: number } // a JS expression that becomes truthy
   | { expect: string; label: string } // a JS expression that must be truthy now
   | { read: string; label: string } // record a JS expression's value
   | { shot: string; viewport?: boolean } // full-page PNG, or just the visible viewport (use it for menus and popovers)
   | { snapshot: string } // visible text of <main>, the URL and the page title
-  | { fetch: string; label: string; expectStatus?: number }; // a plain HTTP request, no browser
+  | { fetch: string; label: string; expectStatus?: number } // a plain HTTP request, no browser
+  | { measure: string; max?: Partial<Record<Metric, number>>; settle?: number }; // the page's web vitals and the site's own timings, each checked against `max`
+
+// What `measure` reports. cls: layout shift since the page loaded; lcp, fcp: ms; longTasks: count of tasks over 50 ms and
+// longest: the longest; dom: element count; bytes: transfer size of the document and every resource; firstPack: the
+// wall's first packing, which includes the page's first layout; repack: the slowest packing after that; peek: the slowest
+// quick look, from the click to its content in place.
+type Metric = 'cls' | 'lcp' | 'fcp' | 'longTasks' | 'longest' | 'dom' | 'bytes' | 'firstPack' | 'repack' | 'peek';
+// Installed before any page script, so the long tasks and layout shifts of the first load are counted too.
+const OBSERVE = `(() => {
+  const v = (window.__vitals = { cls: 0, lcp: 0, longTasks: 0, longest: 0 });
+  const on = (type, f) => { try { new PerformanceObserver((l) => l.getEntries().forEach(f)).observe({ type, buffered: true }); } catch {} };
+  on('layout-shift', (e) => { if (!e.hadRecentInput) v.cls += e.value; });
+  on('largest-contentful-paint', (e) => { v.lcp = e.startTime; });
+  on('longtask', (e) => { v.longTasks++; v.longest = Math.max(v.longest, e.duration); });
+})()`;
+const VITALS = `(() => {
+  const v = window.__vitals ?? {};
+  const times = (name) => performance.getEntriesByName(name, 'measure').map((m) => Math.round(m.duration * 10) / 10);
+  const slowest = (list) => Math.max(0, ...list);
+  const res = performance.getEntriesByType('resource').concat(performance.getEntriesByType('navigation'));
+  return {
+    cls: Math.round((v.cls ?? 0) * 1000) / 1000,
+    lcp: Math.round(v.lcp ?? 0),
+    fcp: Math.round(performance.getEntriesByName('first-contentful-paint')[0]?.startTime ?? 0),
+    longTasks: v.longTasks ?? 0,
+    longest: Math.round(v.longest ?? 0),
+    dom: document.getElementsByTagName('*').length,
+    bytes: res.reduce((n, r) => n + (r.transferSize || 0), 0),
+    firstPack: times('pack')[0] ?? 0,
+    repack: slowest(times('pack').slice(1)),
+    peek: slowest(times('peek')),
+  };
+})()`;
 
 type Journey = { name: string; steps: Step[] };
 
@@ -206,10 +239,11 @@ async function run(file: string, keepGoing: boolean) {
       if (box === 'hidden') throw new Error(`${selector} is not visible`);
       return box as { x: number; y: number };
     };
-    const KEYS: Record<string, [string, number]> = { Escape: ['Escape', 27], Enter: ['Enter', 13], Tab: ['Tab', 9], ArrowDown: ['ArrowDown', 40], ArrowUp: ['ArrowUp', 38], Space: ['Space', 32] };
+    const KEYS: Record<string, [string, number]> = { Escape: ['Escape', 27], Enter: ['Enter', 13], Tab: ['Tab', 9], ArrowDown: ['ArrowDown', 40], ArrowUp: ['ArrowUp', 38], ArrowLeft: ['ArrowLeft', 37], ArrowRight: ['ArrowRight', 39], Space: ['Space', 32], Slash: ['/', 191] };
 
     await send('Page.enable');
     await send('Network.enable');
+    await send('Page.addScriptToEvaluateOnNewDocument', { source: OBSERVE });
     const { userAgent } = await send('Browser.getVersion');
     let failures = 0;
 
@@ -223,6 +257,9 @@ async function run(file: string, keepGoing: boolean) {
           await send('Emulation.setTouchEmulationEnabled', { enabled: mobile });
           await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: step.scheme ?? 'light' }] });
           await send('Emulation.setScriptExecutionDisabled', { value: step.noScript === true });
+          await send('Emulation.setCPUThrottlingRate', { rate: step.cpu ?? 1 });
+          await send('Network.emulateNetworkConditions', step.slow ? { offline: false, latency: 150, downloadThroughput: 204_800, uploadThroughput: 96_000 } : { offline: false, latency: 0, downloadThroughput: -1, uploadThroughput: -1 });
+          await send('Network.setCacheDisabled', { cacheDisabled: step.slow === true });
           await send('Emulation.setUserAgentOverride', { userAgent, acceptLanguage: step.acceptLanguage ?? 'zh-CN,zh;q=0.9' });
           const since = events.length;
           await send('Page.navigate', { url: base + step.go });
@@ -249,9 +286,9 @@ async function run(file: string, keepGoing: boolean) {
         } else if ('press' in step) {
           const [key, code] = KEYS[step.press]!;
           // Enter and Space need their text on keyDown, or Chrome never submits the form or presses the button.
-          const text = key === 'Enter' ? '\r' : key === 'Space' ? ' ' : undefined;
+          const text = key === 'Enter' ? '\r' : key === 'Space' ? ' ' : key === '/' ? '/' : undefined;
           for (const type of ['keyDown', 'keyUp'])
-            await send('Input.dispatchKeyEvent', { type, key: key === 'Space' ? ' ' : key, code: key, windowsVirtualKeyCode: code, ...(type === 'keyDown' && text ? { text } : {}) });
+            await send('Input.dispatchKeyEvent', { type, key: key === 'Space' ? ' ' : key, code: step.press, windowsVirtualKeyCode: code, ...(type === 'keyDown' && text ? { text } : {}) });
           await sleep(200);
         } else if ('waitFor' in step) {
           await waitFor(step.waitFor, async () => ((await evaluate(step.waitFor)) ? true : undefined), step.timeout ?? 5000);
@@ -275,6 +312,12 @@ async function run(file: string, keepGoing: boolean) {
           const path = join(out, `${n}-${step.snapshot}.txt`);
           writeFileSync(path, `url: ${s.url}\ntitle: ${s.title}\nlang: ${s.lang}  dir: ${s.dir || 'ltr'}  theme: ${s.theme}\n\n${s.text}\n`);
           entry.file = path;
+        } else if ('measure' in step) {
+          await sleep(step.settle ?? 1000);
+          const v = (await evaluate(VITALS)) as Record<Metric, number>;
+          entry.value = v;
+          const over = Object.entries(step.max ?? {}).filter(([k, max]) => v[k as Metric] > (max as number));
+          if (over.length) throw new Error(`over budget: ${over.map(([k, max]) => `${k} ${v[k as Metric]} > ${max}`).join(', ')} (${JSON.stringify(v)})`);
         } else if ('fetch' in step) {
           const r = await fetch(base + step.fetch, { redirect: 'manual' });
           entry.status = r.status;
