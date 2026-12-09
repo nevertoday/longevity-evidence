@@ -22,11 +22,11 @@ P0–P7 都做完了，P2 改成直接选定混排卡（理由见 `PRD.md` 第 3
 | 首页 HTML（gzip） | 7.8 KB → 最大 22.4 KB（阿拉伯文），预算 25 | `npm run check` |
 | 研究页 HTML（gzip） | 最大 8.4 → 10.4 KB，预算 11.5 | `npm run check` |
 | 本站 JS + CSS（gzip） | 10.2 → 16.9 KB，预算 18 | `npm run check` |
-| 重新排版一次 | ≤ 3.9 ms（CPU 4 倍降速） | `perf.json` 的 `repack` |
+| 重新排版一次 | 排版本身 ≤ 2.2 ms，先刷新的布局 ≤ 25 ms（CPU 4 倍降速） | `perf.json` 的 `repack` 和 `layout` |
 | 概览打开 | 已预取 9–10 ms，点了再取 79 ms（本地，CPU 4 倍降速） | `perf.json` |
 | 回访 | UI Kit 和本站资源带版本号，`immutable` 缓存一年，回访只取 HTML | `dist/_headers` |
 | 场景 | 13 个场景全部通过（原 10 个按新结构改写，新增 wall、peek、perf） | `.claude/skills/verify-longevity/journeys/` |
-| UI Kit doctor | 0 错误，1 条提醒（kit 版本旧，`pnpm xxd sync` 未做） | `pnpm xxd doctor` |
+| UI Kit | 同步到 4c30038b（搜索框图标在阿拉伯文里跟着翻、初始化不再逼浏览器重排），doctor 没发现问题 | `pnpm xxd doctor` |
 
 ## 先说清借鉴什么
 

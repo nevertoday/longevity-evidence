@@ -35,9 +35,10 @@ type Step =
 
 // What `measure` reports. cls: layout shift since the page loaded; lcp, fcp: ms; longTasks: count of tasks over 50 ms and
 // longest: the longest; dom: element count; bytes: transfer size of the document and every resource; firstPack: the
-// wall's first packing, which includes the page's first layout; repack: the slowest packing after that; peek: the slowest
-// quick look, from the click to its content in place.
-type Metric = 'cls' | 'lcp' | 'fcp' | 'longTasks' | 'longest' | 'dom' | 'bytes' | 'firstPack' | 'repack' | 'peek';
+// wall's first layout, flushed as it starts packing; repack: the slowest packing after that, its own reads and writes;
+// layout: the slowest layout a later packing had to flush first, caused by whatever changed the page (a filter, the
+// kit's icons); peek: the slowest quick look, from the click to its content in place.
+type Metric = 'cls' | 'lcp' | 'fcp' | 'longTasks' | 'longest' | 'dom' | 'bytes' | 'firstPack' | 'repack' | 'layout' | 'peek';
 // Installed before any page script, so the long tasks and layout shifts of the first load are counted too.
 const OBSERVE = `(() => {
   const v = (window.__vitals = { cls: 0, lcp: 0, longTasks: 0, longest: 0 });
@@ -59,8 +60,9 @@ const VITALS = `(() => {
     longest: Math.round(v.longest ?? 0),
     dom: document.getElementsByTagName('*').length,
     bytes: res.reduce((n, r) => n + (r.transferSize || 0), 0),
-    firstPack: times('pack')[0] ?? 0,
-    repack: slowest(times('pack').slice(1)),
+    firstPack: times('pack-layout')[0] ?? 0,
+    repack: slowest(times('pack')),
+    layout: slowest(times('pack-layout').slice(1)),
     peek: slowest(times('peek')),
   };
 })()`;

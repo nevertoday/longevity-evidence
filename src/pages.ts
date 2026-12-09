@@ -260,8 +260,9 @@ type WallOpts = { topics: boolean };
 // The wall packs itself as the parser reaches its end, before the first paint, so a reader never sees cards jump into
 // their columns. The page's CSS is loaded by then (it blocks scripts) and every icon's box is reserved, so each card's
 // height is final. A filter in the URL changes which cards show, so then site.js packs once it has applied it, and the
-// wall stays hidden until then. site.js packs again with the same function whenever a card changes size.
-const PACK_SCRIPT = `document.documentElement.classList.add('js');window.packWall=function(w){performance.mark('pack-start');var g=parseFloat(getComputedStyle(w).columnGap)||0,c=[].filter.call(w.children,function(l){return!l.hidden}),s=c.map(function(l){return Math.ceil((l.getBoundingClientRect().height+g)/4)});c.forEach(function(l,i){l.style.gridRowEnd='span '+s[i]});w.dataset.packed='';performance.measure('pack','pack-start')}`;
+// wall stays hidden until then. site.js packs again with the same function whenever a card changes size. It times the
+// layout it has to flush first (whatever changed the page since the last frame) apart from its own reads and writes.
+const PACK_SCRIPT = `document.documentElement.classList.add('js');window.packWall=function(w){performance.mark('pack-start');w.offsetHeight;performance.mark('pack-laid');performance.measure('pack-layout','pack-start','pack-laid');var g=parseFloat(getComputedStyle(w).columnGap)||0,c=[].filter.call(w.children,function(l){return!l.hidden}),s=c.map(function(l){return Math.ceil((l.getBoundingClientRect().height+g)/4)});c.forEach(function(l,i){var v='span '+s[i];l.style.gridRowEnd!==v&&(l.style.gridRowEnd=v)});w.dataset.packed='';performance.measure('pack','pack-laid')}`;
 const PACK_NOW = raw(`<script>/[?&](q|topic|grade|direction)=/.test(location.search)||packWall(document.currentScript.previousElementSibling)</script>`);
 
 function wall(ctx: Ctx, tiles: readonly Tile[], opts: WallOpts): Html {
