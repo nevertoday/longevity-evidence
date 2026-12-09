@@ -4,7 +4,7 @@
   const pop = document.getElementById('appearance-pop');
   if (pop && window.Xxd && window.Xxd.mountAppearance) {
     window.Xxd.mountAppearance(pop);
-    document.querySelector('.xxd-appearance-btn').hidden = false;
+    delete document.querySelector('.xxd-appearance-btn').dataset.pending;
   }
 
   // The language menu works on <details> without JS; enhance it with Escape, outside click and arrow keys.
@@ -60,20 +60,6 @@
         if (lang.open && e.relatedTarget && !lang.contains(e.relatedTarget)) lang.open = false;
       });
     }
-  }
-
-  // Home lists: show a few cards, and a button that brings the next few, wrapping round at the end.
-  for (const pager of document.querySelectorAll('[data-pager]')) {
-    const cards = [...pager.querySelector('.card-grid').children];
-    const size = Number(pager.dataset.size);
-    let start = 0;
-    const show = () => cards.forEach((li, i) => (li.hidden = (i - start + cards.length) % cards.length >= size));
-    pager.querySelector('[data-pager-next]').addEventListener('click', () => {
-      start = (start + size) % cards.length;
-      show();
-    });
-    pager.querySelector('[data-pager-more]').hidden = false;
-    show();
   }
 
   // Guess the study: one question at a time in random order. Without this, every answer sits in a <details>.
@@ -189,6 +175,8 @@
 
   // My list: study ids saved in this browser, newest first. The pages carry every label; only the ids are stored.
   // Without storage (blocked, or private mode in some browsers) every part of the list stays hidden.
+  // Set once storage works; the quick look calls it after it points its button at another study.
+  let savedSync = () => {};
   const savedKey = document.body.dataset.savedKey;
   const store = (() => {
     try {
@@ -242,28 +230,35 @@
         badge.hidden = !ids.length;
         headerLink.setAttribute('aria-label', fill(headerLink.dataset.label, { count: ids.length }));
       });
-      headerLink.hidden = false;
     }
 
-    for (const button of document.querySelectorAll('[data-save]')) {
-      const d = button.dataset;
-      const label = button.querySelector('[data-save-label]');
-      views.push((ids) => {
+    // Every add-to-list button, including the quick look's, whose study changes each time it opens.
+    const saveButtons = () => document.querySelectorAll('[data-save]');
+    views.push((ids) => {
+      for (const button of saveButtons()) {
+        const d = button.dataset;
         const on = ids.includes(d.save);
         button.setAttribute('aria-pressed', String(on));
         button.dataset.variant = on ? 'primary' : 'outline';
-        label.textContent = on ? d.on : d.off;
-      });
-      button.addEventListener('click', () => {
-        const ids = read();
-        if (ids.includes(d.save)) remove(d.save, d);
-        else {
-          write([d.save, ...ids]);
-          toast(d.added, { label: d.open, onClick: () => location.assign(d.href) });
-        }
-      });
-      button.closest('[data-save-wrap]').hidden = false;
-    }
+        button.querySelector('[data-save-label]').textContent = on ? d.on : d.off;
+      }
+    });
+    document.addEventListener('click', (e) => {
+      const button = e.target.closest('[data-save]');
+      if (!button || !button.dataset.save) return;
+      const d = button.dataset;
+      const ids = read();
+      if (ids.includes(d.save)) remove(d.save, d);
+      else {
+        write([d.save, ...ids]);
+        toast(d.added, { label: d.open, onClick: () => location.assign(d.href) });
+      }
+    });
+    for (const button of saveButtons()) button.closest('[data-save-wrap]').hidden = false;
+    savedSync = () => {
+      const ids = read();
+      for (const view of views) view(ids);
+    };
 
     const box = document.querySelector('[data-saved]');
     if (box) {
@@ -347,83 +342,329 @@
     for (const view of views) view(ids);
   }
 
+
+  // Guess cards on a wall: pick a direction and the answer opens in place. Without this, it sits in a <details>.
+  for (const card of document.querySelectorAll('.tile--guess')) {
+    const host = card.closest('[data-wall]');
+    card.addEventListener('click', (e) => {
+      const chosen = e.target.closest('[data-choice]');
+      if (!chosen || card.dataset.result) return;
+      const ok = chosen.dataset.choice === card.dataset.answer;
+      card.dataset.result = ok ? 'right' : 'wrong';
+      card.closest('li').dataset.result = card.dataset.result;
+      chosen.setAttribute('aria-pressed', 'true');
+      for (const b of card.querySelectorAll('[data-choice]')) if (b.dataset.choice === card.dataset.answer) b.dataset.variant = 'primary';
+      card.querySelector('[data-quiz-result]').textContent = ok ? host.dataset.right : host.dataset.wrong;
+      card.querySelector('.tile__reveal').open = true;
+    });
+  }
+
+  // Masonry: each card spans as many 4px grid rows as its height needs, so the columns fill from the shortest while
+  // every card keeps its place in the DOM, and with it the reading and Tab order. The packing function is inline in the
+  // page head so the wall can pack before the first paint; a card that changes size (a filter, an opened answer, a new
+  // column width) packs its wall again here.
+  const pack = window.packWall;
+  for (const host of document.querySelectorAll('[data-wall]')) {
+    let queued = false;
+    const again = () => {
+      if (queued) return;
+      queued = true;
+      requestAnimationFrame(() => {
+        queued = false;
+        pack(host);
+      });
+    };
+    const watch = new ResizeObserver(again);
+    for (const li of host.children) watch.observe(li);
+    pack(host);
+  }
+
+  const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
+
+  // Wall filters: topic and direction chips, a strength menu and a search box, all in the URL so a filtered wall can be
+  // shared and survives a reload. Each chip counts what it would show with the other filters as they are.
   const form = document.querySelector('[data-filter]');
   const list = document.querySelector('[data-filter-list]');
-  if (!form || !list) return;
-  const count = document.querySelector('[data-filter-count]');
-  const empty = document.querySelector('[data-filter-empty]');
-  const reset = document.querySelector('[data-filter-reset]');
-  const normalize = (s) => s.normalize('NFKC').toLowerCase();
-  const items = [...list.children].map((el) => ({ el, text: normalize(el.dataset.search || el.textContent) }));
-  const fields = ['q', 'topic', 'grade', 'direction'];
-  const selects = fields.filter((name) => form.elements[name].tagName === 'SELECT');
+  if (form && list) {
+    const count = document.querySelector('[data-filter-count]');
+    const empty = document.querySelector('[data-filter-empty]');
+    const reset = document.querySelector('[data-filter-reset]');
+    const chips = [...document.querySelectorAll('[data-set]')];
+    const search = form.elements.q;
+    const normalize = (s) => s.normalize('NFKC').toLowerCase();
+    const items = [...list.children].map((el) => ({ el, text: normalize(`${el.textContent} ${el.dataset.search ?? ''}`) }));
+    const fields = ['q', 'topic', 'grade', 'direction'];
+    const value = (name) => form.elements[name].value.trim();
+    const loosen = empty.querySelector('[data-filter-loosen]');
+    const plural = new Intl.PluralRules(document.documentElement.lang);
+    const counted = (n) => fill(plural.select(n) === 'one' ? empty.dataset.one : empty.dataset.other, { count: n });
+    // Whether a card passes every filter except `skip`, with `over` standing in for the current values.
+    const matches = ({ el, text }, skip, over = {}) => {
+      const v = (name) => (name in over ? over[name] : value(name));
+      const words = skip === 'q' ? [] : normalize(v('q')).split(/\s+/).filter(Boolean);
+      return ['topic', 'grade', 'direction'].every((name) => name === skip || !v(name) || el.dataset[name] === v(name)) && words.every((w) => text.includes(w));
+    };
+    const label = (name) =>
+      name === 'q'
+        ? value('q')
+        : name === 'grade'
+          ? form.elements.grade.selectedOptions[0].textContent
+          : (chips.find((c) => c.dataset.set === name && c.dataset.value === value(name))?.dataset.label ?? value(name));
 
-  const loosen = empty.querySelector('[data-filter-loosen]');
-  const plural = new Intl.PluralRules(document.documentElement.lang);
-  const counted = (n) => fill(plural.select(n) === 'one' ? empty.dataset.one : empty.dataset.other, { count: n });
-  // Whether a card passes every filter except `skip`.
-  const matches = ({ el, text }, skip) => {
-    const words = skip === 'q' ? [] : normalize(form.elements.q.value).split(/\s+/).filter(Boolean);
-    return (
-      selects.every((name) => name === skip || !form.elements[name].value || el.dataset[name] === form.elements[name].value) &&
-      words.every((w) => text.includes(w))
-    );
-  };
+    const apply = () => {
+      let shown = 0;
+      for (const item of items) {
+        const match = matches(item);
+        item.el.hidden = !match;
+        if (match) shown++;
+      }
+      for (const chip of chips) {
+        const { set, value: v } = chip.dataset;
+        const n = items.filter((item) => matches(item, undefined, { [set]: v })).length;
+        chip.setAttribute('aria-pressed', String(value(set) === v));
+        chip.querySelector('[data-n]').textContent = String(n);
+        chip.toggleAttribute('data-empty', n === 0);
+      }
+      count.textContent = fill(count.dataset.filterCount, { shown, total: items.length });
+      empty.hidden = shown > 0;
+      reset.hidden = !fields.some((name) => value(name));
+      // With nothing shown, offer to drop each filter that would bring studies back, saying how many.
+      loosen.replaceChildren(
+        ...(shown
+          ? []
+          : fields
+              .filter((name) => value(name))
+              .map((name) => [name, items.filter((item) => matches(item, name)).length])
+              .filter(([, n]) => n)
+              .map(([name, n]) => {
+                const button = Object.assign(document.createElement('button'), {
+                  type: 'button',
+                  className: 'xxd-btn',
+                  textContent: fill(empty.dataset.loosen, { value: label(name), count: counted(n) }),
+                });
+                button.dataset.variant = 'outline';
+                button.dataset.size = 'sm';
+                button.addEventListener('click', () => {
+                  form.elements[name].value = '';
+                  apply();
+                  list.querySelector('li:not([hidden]) a')?.focus();
+                });
+                return button;
+              })),
+      );
+      const params = new URLSearchParams();
+      for (const name of fields) if (value(name)) params.set(name, value(name));
+      const query = params.toString();
+      history.replaceState(history.state, '', query ? `?${query}` : location.pathname);
+    };
 
-  const apply = () => {
-    let shown = 0;
-    for (const item of items) {
-      const match = matches(item);
-      item.el.hidden = !match;
-      if (match) shown++;
+    // After a chip changes the wall, a reader scrolled deep into it lands back on its first card.
+    const toTop = () => {
+      const sticky = document.querySelector('.dock-topics');
+      const top = list.getBoundingClientRect().top - (sticky ? sticky.offsetHeight : 0) - 12;
+      if (top < 0) scrollBy({ top, behavior: reduceMotion.matches ? 'auto' : 'smooth' });
+    };
+
+    for (const chip of chips) {
+      chip.addEventListener('click', () => {
+        const field = form.elements[chip.dataset.set];
+        // Pressing the chosen chip again goes back to all.
+        field.value = field.value === chip.dataset.value ? '' : chip.dataset.value;
+        apply();
+        toTop();
+      });
     }
-    count.textContent = count.dataset.filterCount.replace('{shown}', shown).replace('{total}', items.length);
-    empty.hidden = shown > 0;
-    reset.hidden = !fields.some((name) => form.elements[name].value);
-    // With nothing shown, offer to drop each filter that would bring studies back, saying how many.
-    loosen.replaceChildren(
-      ...(shown
-        ? []
-        : fields
-            .filter((name) => form.elements[name].value)
-            .map((name) => [name, items.filter((item) => matches(item, name)).length])
-            .filter(([, n]) => n)
-            .map(([name, n]) => {
-              const field = form.elements[name];
-              const value = field.tagName === 'SELECT' ? field.selectedOptions[0].textContent : field.value.trim();
-              const button = Object.assign(document.createElement('button'), {
-                type: 'button',
-                className: 'xxd-btn',
-                textContent: fill(empty.dataset.loosen, { value, count: counted(n) }),
-              });
-              button.dataset.variant = 'outline';
-              button.dataset.size = 'sm';
-              button.addEventListener('click', () => {
-                field.value = '';
-                apply();
-                list.querySelector('li:not([hidden]) a')?.focus();
-              });
-              return button;
-            })),
+
+    const initial = new URLSearchParams(location.search);
+    for (const name of fields) {
+      const v = initial.get(name);
+      if (v === null) continue;
+      const known =
+        name === 'q' ||
+        (name === 'grade' ? [...form.elements.grade.options].some((o) => o.value === v) : chips.some((c) => c.dataset.set === name && c.dataset.value === v));
+      if (known) form.elements[name].value = v;
+    }
+    form.addEventListener('input', apply);
+    form.addEventListener('submit', (e) => e.preventDefault());
+    // A hidden input's value is its default, so the form's reset leaves the chips' choices in place: clear them here.
+    form.addEventListener('reset', () =>
+      setTimeout(() => {
+        for (const name of ['topic', 'direction']) form.elements[name].value = '';
+        apply();
+      }),
     );
-
-    const params = new URLSearchParams();
-    for (const name of fields) if (form.elements[name].value) params.set(name, form.elements[name].value.trim());
-    const query = params.toString();
-    history.replaceState(null, '', query ? `?${query}` : location.pathname);
-  };
-
-  const initial = new URLSearchParams(location.search);
-  for (const name of fields) {
-    const value = initial.get(name);
-    const field = form.elements[name];
-    if (value === null) continue;
-    if (field.tagName === 'SELECT' && ![...field.options].some((o) => o.value === value)) continue;
-    field.value = value;
+    // "/" jumps to the search box from anywhere on the page, as on most sites with search.
+    document.addEventListener('keydown', (e) => {
+      if (e.key !== '/' || e.metaKey || e.ctrlKey || e.altKey || document.querySelector('dialog[open]')) return;
+      if (e.target.closest?.('input, textarea, select, [contenteditable]')) return;
+      e.preventDefault();
+      search.focus();
+    });
+    apply();
   }
-  form.addEventListener('input', apply);
-  form.addEventListener('submit', (e) => e.preventDefault());
-  form.addEventListener('reset', () => setTimeout(apply));
-  form.hidden = false;
-  apply();
+
+  // The quick look. A card's study opens over the wall from the study page's own [data-peek] part. Its URL becomes the
+  // study's, so Back closes it, a reload lands on the full page, and a copied link works. Previous and next walk the
+  // cards as the wall shows them now. A modifier click, or a page without the dialog, opens the study page as usual.
+  const dialog = document.querySelector('[data-peek-dialog]');
+  if (dialog && typeof dialog.showModal === 'function') {
+    const body = dialog.querySelector('[data-peek-body]');
+    const pos = dialog.querySelector('[data-peek-pos]');
+    const full = dialog.querySelector('[data-peek-full]');
+    const save = dialog.querySelector('[data-save]');
+    const walls = [...document.querySelectorAll('[data-wall]')];
+    const pageTitle = document.title;
+    const rtl = document.documentElement.dir === 'rtl';
+    const cache = new Map();
+    let current = null;
+    body.tabIndex = -1;
+
+    // Cards link relative to the wall page. While the quick look is open the address bar holds a study's URL, so resolve
+    // against the wall's own address, taken before anything changed it.
+    const home = new URL(location.href);
+    const urlOf = (li) => new URL(li.dataset.href, home);
+    const cardOf = (id) => walls.map((w) => w.querySelector(`:scope > li[data-id="${CSS.escape(id)}"]`)).find(Boolean);
+    // An unanswered guess is skipped, so stepping never gives its answer away.
+    const order = () => walls.flatMap((w) => [...w.children]).filter((li) => !li.hidden && li.dataset.href && !(li.dataset.kind === 'guess' && !li.dataset.result));
+
+    const load = (url) => {
+      const key = url.pathname;
+      if (!cache.has(key)) {
+        const job = fetch(key)
+          .then((r) => {
+            if (!r.ok) throw new Error(String(r.status));
+            return r.text();
+          })
+          .then((text) => {
+            const doc = new DOMParser().parseFromString(text, 'text/html');
+            const part = doc.querySelector('[data-peek]');
+            if (!part) throw new Error('no [data-peek] part');
+            for (const a of part.querySelectorAll('[href]')) a.setAttribute('href', new URL(a.getAttribute('href'), url).href);
+            const h1 = part.querySelector('h1');
+            const h2 = doc.createElement('h2');
+            h2.className = h1.className;
+            h2.id = 'peek-title';
+            h2.innerHTML = h1.innerHTML;
+            h1.replaceWith(h2);
+            return { html: part.innerHTML, title: doc.title };
+          });
+        job.catch(() => cache.delete(key));
+        cache.set(key, job);
+      }
+      return cache.get(key);
+    };
+    const prefetch = (li) => li?.dataset.href && load(urlOf(li)).catch(() => {});
+
+    const show = async (li, how) => {
+      performance.mark('peek-start');
+      const url = urlOf(li);
+      current = { li };
+      if (how === 'push') history.pushState({ peek: li.dataset.id }, '', url.pathname);
+      else if (how === 'replace') history.replaceState({ peek: li.dataset.id }, '', url.pathname);
+      full.href = url.pathname;
+      save.dataset.save = li.dataset.id;
+      savedSync();
+      const cards = order();
+      const at = cards.indexOf(li);
+      pos.textContent = fill(dialog.dataset.pos, { n: at + 1, total: cards.length });
+      if (!dialog.open) {
+        delete dialog.dataset.closing;
+        dialog.showModal();
+      }
+      body.setAttribute('aria-busy', 'true');
+      try {
+        const { html, title } = await load(url);
+        if (current?.li !== li) return;
+        body.innerHTML = html;
+        window.XxdIcons?.hydrateIcons?.(body);
+        body.scrollTop = 0;
+        body.removeAttribute('aria-busy');
+        document.title = title;
+        body.focus({ preventScroll: true });
+        performance.measure('peek', 'peek-start');
+        prefetch(cards[at + 1]);
+        prefetch(cards[at - 1]);
+      } catch {
+        location.assign(url.pathname);
+      }
+    };
+
+    // Closing hands focus back to the card last shown, scrolled into view if stepping moved past the first one.
+    const finish = () => {
+      if (!dialog.open) return;
+      const li = current?.li;
+      current = null;
+      const done = () => {
+        delete dialog.dataset.closing;
+        dialog.close();
+        body.replaceChildren();
+        document.title = pageTitle;
+        const link = li?.querySelector('[data-peek-link]');
+        if (link) {
+          link.focus({ preventScroll: true });
+          li.scrollIntoView({ block: 'nearest', behavior: 'instant' });
+        }
+      };
+      if (reduceMotion.matches) done();
+      else {
+        dialog.dataset.closing = '';
+        setTimeout(done, 120);
+      }
+    };
+    const close = () => (history.state?.peek ? history.back() : finish());
+    const step = (by) => {
+      if (!current) return;
+      const cards = order();
+      if (cards.length < 2) return;
+      const next = cards[(cards.indexOf(current.li) + by + cards.length) % cards.length];
+      show(next, 'replace');
+    };
+
+    document.addEventListener('click', (e) => {
+      const a = e.target.closest('a[data-peek-link]');
+      if (!a || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      const li = a.closest('li[data-href]');
+      if (!li || !walls.some((w) => w.contains(li))) return;
+      e.preventDefault();
+      show(li, 'push');
+    });
+    // Fetch a study the moment a reader points at or touches its card, so the quick look opens with it in hand.
+    let intent = 0;
+    const lean = (e) => {
+      const li = e.target.closest?.('a[data-peek-link]')?.closest('li[data-href]');
+      if (!li) return;
+      clearTimeout(intent);
+      intent = setTimeout(() => prefetch(li), e.type === 'pointerover' ? 80 : 0);
+    };
+    for (const type of ['pointerover', 'focusin', 'touchstart']) document.addEventListener(type, lean, { passive: true });
+
+    dialog.addEventListener('cancel', (e) => {
+      e.preventDefault();
+      close();
+    });
+    dialog.addEventListener('click', (e) => {
+      if (e.target === dialog) close();
+      else if (e.target.closest('[data-peek-close]')) close();
+      else if (e.target.closest('[data-peek-step]')) step(Number(e.target.closest('[data-peek-step]').dataset.peekStep));
+    });
+    dialog.addEventListener('keydown', (e) => {
+      if ((e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') || e.target.closest('input, textarea, select')) return;
+      e.preventDefault();
+      step((e.key === 'ArrowRight') !== rtl ? 1 : -1);
+    });
+    addEventListener('popstate', (e) => {
+      const li = e.state?.peek && cardOf(e.state.peek);
+      if (li) show(li, 'stay');
+      else finish();
+    });
+    // Coming back from the full page restores this one from the back-forward cache, dialog and all.
+    addEventListener('pageshow', (e) => {
+      if (e.persisted && dialog.open && !history.state?.peek) {
+        current = null;
+        dialog.close();
+        body.replaceChildren();
+        document.title = pageTitle;
+      }
+    });
+  }
 })();

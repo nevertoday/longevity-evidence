@@ -1,0 +1,107 @@
+{
+  "name": "wall",
+  "steps": [
+    {
+      "go": "/zh/",
+      "width": 1440
+    },
+    {
+      "expect": "getComputedStyle(document.querySelector('[data-wall]')).gridTemplateColumns.split(' ').length === 4",
+      "label": "four columns on a wide screen"
+    },
+    {
+      "expect": "(() => { const r = [...document.querySelectorAll('[data-wall] > li:not([hidden])')].map(li => li.getBoundingClientRect()); return r.length > 0 && r.every((a, i) => r.every((b, j) => i === j || a.right <= b.left + 1 || b.right <= a.left + 1 || a.bottom <= b.top + 1 || b.bottom <= a.top + 1)); })()",
+      "label": "no card overlaps another"
+    },
+    {
+      "expect": "(() => { const cols = {}; for (const li of document.querySelectorAll('[data-wall] > li:not([hidden])')) { const r = li.getBoundingClientRect(); (cols[Math.round(r.left)] ??= []).push(r); } return Object.values(cols).every(c => c.sort((a, b) => a.top - b.top).every((r, i) => i === 0 || r.top - c[i - 1].bottom < 30)); })()",
+      "label": "no card leaves a gap over 30px under the one above"
+    },
+    {
+      "expect": "[...document.querySelectorAll('[data-wall] > li')].every((li, i, a) => i === 0 || a[i-1].compareDocumentPosition(li) & 4)",
+      "label": "cards keep their DOM order, so Tab and screen readers follow the server's order"
+    },
+    {
+      "click": "[data-wall] > li[data-kind=guess] [data-choice=helps]"
+    },
+    {
+      "expect": "document.querySelector('[data-wall] > li[data-kind=guess]').dataset.result && document.querySelector('[data-wall] > li[data-kind=guess] .tile__reveal').open",
+      "label": "choosing on a guess card opens its answer in place"
+    },
+    {
+      "read": "document.querySelector('[data-wall] > li[data-kind=guess] [data-quiz-result]').textContent",
+      "label": "guess verdict"
+    },
+    {
+      "waitFor": "(() => { const r = [...document.querySelectorAll('[data-wall] > li:not([hidden])')].map(li => li.getBoundingClientRect()); return r.length > 0 && r.every((a, i) => r.every((b, j) => i === j || a.right <= b.left + 1 || b.right <= a.left + 1 || a.bottom <= b.top + 1 || b.bottom <= a.top + 1)); })()"
+    },
+    {
+      "expect": "(() => { const r = [...document.querySelectorAll('[data-wall] > li:not([hidden])')].map(li => li.getBoundingClientRect()); return r.length > 0 && r.every((a, i) => r.every((b, j) => i === j || a.right <= b.left + 1 || b.right <= a.left + 1 || a.bottom <= b.top + 1 || b.bottom <= a.top + 1)); })()",
+      "label": "the wall re-packs around the opened answer"
+    },
+    {
+      "shot": "guess-answered",
+      "viewport": true
+    },
+    {
+      "click": "[data-set=direction][data-value=harms]"
+    },
+    {
+      "expect": "[...document.querySelectorAll('[data-wall] > li:not([hidden])')].every(li => li.dataset.direction === 'harms')",
+      "label": "harms filter"
+    },
+    {
+      "waitFor": "(() => { const r = [...document.querySelectorAll('[data-wall] > li:not([hidden])')].map(li => li.getBoundingClientRect()); return r.length > 0 && r.every((a, i) => r.every((b, j) => i === j || a.right <= b.left + 1 || b.right <= a.left + 1 || a.bottom <= b.top + 1 || b.bottom <= a.top + 1)); })()"
+    },
+    {
+      "expect": "(() => { const cols = {}; for (const li of document.querySelectorAll('[data-wall] > li:not([hidden])')) { const r = li.getBoundingClientRect(); (cols[Math.round(r.left)] ??= []).push(r); } return Object.values(cols).every(c => c.sort((a, b) => a.top - b.top).every((r, i) => i === 0 || r.top - c[i - 1].bottom < 30)); })()",
+      "label": "the filtered wall closes its gaps"
+    },
+    {
+      "go": "/zh/topics/eating/",
+      "width": 1440
+    },
+    {
+      "expect": "(() => { const r = [...document.querySelectorAll('[data-wall] > li:not([hidden])')].map(li => li.getBoundingClientRect()); return r.length > 0 && r.every((a, i) => r.every((b, j) => i === j || a.right <= b.left + 1 || b.right <= a.left + 1 || a.bottom <= b.top + 1 || b.bottom <= a.top + 1)); })()",
+      "label": "topic wall packs too"
+    },
+    {
+      "expect": "getComputedStyle(document.querySelector('[data-wall]')).gridTemplateColumns.split(' ').length === 4 && !document.querySelector('.dock-topics')",
+      "label": "topic page: a wall with no topic chips"
+    },
+    {
+      "go": "/de/",
+      "width": 390
+    },
+    {
+      "expect": "(() => { const r = [...document.querySelectorAll('[data-wall] > li:not([hidden])')].map(li => li.getBoundingClientRect()); return r.length > 0 && r.every((a, i) => r.every((b, j) => i === j || a.right <= b.left + 1 || b.right <= a.left + 1 || a.bottom <= b.top + 1 || b.bottom <= a.top + 1)); })() && (() => { const cols = {}; for (const li of document.querySelectorAll('[data-wall] > li:not([hidden])')) { const r = li.getBoundingClientRect(); (cols[Math.round(r.left)] ??= []).push(r); } return Object.values(cols).every(c => c.sort((a, b) => a.top - b.top).every((r, i) => i === 0 || r.top - c[i - 1].bottom < 30)); })()",
+      "label": "German, with its long answers, packs on a phone"
+    },
+    {
+      "shot": "de-390",
+      "viewport": true
+    },
+    {
+      "go": "/zh/",
+      "width": 390,
+      "scheme": "dark"
+    },
+    {
+      "shot": "dark-390",
+      "viewport": true
+    },
+    {
+      "go": "/zh/",
+      "width": 1440,
+      "noScript": true
+    },
+    {
+      "expect": "getComputedStyle(document.querySelector('.tile--guess .tile__choices')).display === 'none' && getComputedStyle(document.querySelector('.tile--guess .tile__reveal > summary')).display !== 'none'",
+      "label": "without JS a guess card keeps its answer behind a show-the-answer fold"
+    },
+    {
+      "shot": "nojs-1440",
+      "viewport": true
+    }
+  ]
+}

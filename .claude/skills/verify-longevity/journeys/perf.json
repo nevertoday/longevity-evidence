@@ -1,0 +1,123 @@
+{
+  "name": "perf",
+  "steps": [
+    {
+      "go": "/zh/",
+      "width": 390,
+      "cpu": 4,
+      "slow": true
+    },
+    {
+      "measure": "home, phone, slow 4G, 4x slower CPU",
+      "settle": 3000,
+      "max": {
+        "cls": 0.02,
+        "dom": 2000,
+        "repack": 4,
+        "lcp": 1500
+      }
+    },
+    {
+      "go": "/zh/",
+      "width": 1440,
+      "cpu": 4,
+      "slow": true
+    },
+    {
+      "measure": "home, desktop, slow 4G, 4x CPU",
+      "settle": 3000,
+      "max": {
+        "cls": 0.02,
+        "dom": 2000,
+        "repack": 4,
+        "lcp": 1500
+      }
+    },
+    {
+      "go": "/zh/studies/?topic=eating",
+      "width": 390,
+      "cpu": 4,
+      "slow": true
+    },
+    {
+      "measure": "studies opened filtered from a shared link",
+      "settle": 3000,
+      "max": {
+        "cls": 0.02,
+        "dom": 2000,
+        "repack": 4,
+        "lcp": 2000
+      }
+    },
+    {
+      "go": "/de/studies/coffee/",
+      "width": 390,
+      "cpu": 4,
+      "slow": true
+    },
+    {
+      "measure": "study page, phone",
+      "settle": 3000,
+      "max": {
+        "cls": 0.02,
+        "dom": 2000,
+        "repack": 4,
+        "lcp": 1500
+      }
+    },
+    {
+      "go": "/zh/studies/",
+      "width": 1440,
+      "cpu": 4
+    },
+    {
+      "click": "[data-set=topic][data-value=eating]"
+    },
+    {
+      "click": "[data-set=direction][data-value=helps]"
+    },
+    {
+      "measure": "studies, after two chips, 4x CPU",
+      "max": {
+        "cls": 0.02,
+        "dom": 2000,
+        "repack": 4
+      }
+    },
+    {
+      "go": "/zh/",
+      "width": 1440,
+      "cpu": 4
+    },
+    {
+      "click": "[data-wall] > li[data-kind=study] .tile__link"
+    },
+    {
+      "waitFor": "document.querySelector('.peek[open] #peek-title') && !document.querySelector('[data-peek-body]').hasAttribute('aria-busy')"
+    },
+    {
+      "read": "performance.getEntriesByName('peek','measure').map(m => Math.round(m.duration))",
+      "label": "first quick look, fetched on the click"
+    },
+    {
+      "press": "ArrowRight"
+    },
+    {
+      "waitFor": "document.querySelector('[data-peek-pos]').textContent.startsWith('2 /') && !document.querySelector('[data-peek-body]').hasAttribute('aria-busy')"
+    },
+    {
+      "press": "ArrowRight"
+    },
+    {
+      "waitFor": "document.querySelector('[data-peek-pos]').textContent.startsWith('3 /') && !document.querySelector('[data-peek-body]').hasAttribute('aria-busy')"
+    },
+    {
+      "read": "performance.getEntriesByName('peek','measure').slice(1).map(m => Math.round(m.duration))",
+      "label": "next cards, prefetched while the previous one showed"
+    },
+    {
+      "expect": "Math.max(...performance.getEntriesByName('peek','measure').slice(1).map(m => m.duration)) <= 100",
+      "label": "a prefetched quick look opens within 100 ms at 4x CPU"
+    }
+  ]
+}

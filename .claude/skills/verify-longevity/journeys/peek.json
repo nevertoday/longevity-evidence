@@ -1,0 +1,236 @@
+{
+  "name": "peek",
+  "steps": [
+    {
+      "go": "/zh/",
+      "width": 1440
+    },
+    {
+      "read": "document.querySelector('[data-wall] > li[data-kind=study]').dataset.id",
+      "label": "first study card"
+    },
+    {
+      "click": "[data-wall] > li[data-kind=study] .tile__link"
+    },
+    {
+      "waitFor": "document.querySelector('.peek[open] #peek-title') && !document.querySelector('[data-peek-body]').hasAttribute('aria-busy')"
+    },
+    {
+      "expect": "location.pathname === new URL(document.querySelector('[data-wall] > li[data-kind=study]').dataset.href, location.origin + '/zh/').pathname && history.state.peek === document.querySelector('[data-wall] > li[data-kind=study]').dataset.id",
+      "label": "the quick look takes the study's own URL"
+    },
+    {
+      "expect": "document.querySelector('#peek-title').textContent === document.querySelector('[data-wall] > li[data-kind=study]').querySelector('.tile__title').textContent && document.title !== '活得更久'",
+      "label": "it shows that study, and the tab title follows"
+    },
+    {
+      "expect": "document.querySelector('[data-peek-pos]').textContent === '1 / ' + document.querySelectorAll('[data-wall] > li:not([data-kind=guess])').length",
+      "label": "position counts the cards, skipping unanswered guesses"
+    },
+    {
+      "expect": "document.activeElement === document.querySelector('[data-peek-body]')",
+      "label": "focus moves into the quick look"
+    },
+    {
+      "expect": "getComputedStyle(document.documentElement).overflow === 'hidden'",
+      "label": "the wall behind does not scroll"
+    },
+    {
+      "expect": "document.querySelector('[data-peek-full]').getAttribute('href') === location.pathname",
+      "label": "read it all points at the full page"
+    },
+    {
+      "shot": "peek-1440",
+      "viewport": true
+    },
+    {
+      "read": "history.length",
+      "label": "history length"
+    },
+    {
+      "press": "ArrowRight"
+    },
+    {
+      "waitFor": "document.querySelector('[data-peek-pos]').textContent.startsWith('2 /') && !document.querySelector('[data-peek-body]').hasAttribute('aria-busy')"
+    },
+    {
+      "expect": "document.querySelector('#peek-title').textContent === document.querySelectorAll('[data-wall] > li:not([data-kind=guess])')[1].querySelector('.tile__title').textContent",
+      "label": "→ steps to the next card on the wall"
+    },
+    {
+      "expect": "location.pathname === new URL(document.querySelectorAll('[data-wall] > li:not([data-kind=guess])')[1].dataset.href, location.origin + '/zh/').pathname",
+      "label": "stepping replaces the URL instead of piling up history"
+    },
+    {
+      "click": "[data-peek-step='-1']"
+    },
+    {
+      "waitFor": "document.querySelector('[data-peek-pos]').textContent.startsWith('1 /')"
+    },
+    {
+      "click": "[data-peek-step='-1']"
+    },
+    {
+      "waitFor": "document.querySelector('[data-peek-pos]').textContent.startsWith(document.querySelectorAll('[data-wall] > li:not([data-kind=guess])').length + ' /')"
+    },
+    {
+      "expect": "true",
+      "label": "previous from the first wraps round to the last"
+    },
+    {
+      "click": "[data-peek-step='1']"
+    },
+    {
+      "waitFor": "document.querySelector('[data-peek-pos]').textContent.startsWith('1 /')"
+    },
+    {
+      "click": ".peek [data-save]"
+    },
+    {
+      "expect": "document.querySelector('.peek [data-save]').getAttribute('aria-pressed') === 'true' && !document.querySelector('[data-saved-badge]').hidden && document.querySelector('[data-saved-badge]').textContent === '1'",
+      "label": "saving from the quick look counts on the list badge"
+    },
+    {
+      "press": "Escape"
+    },
+    {
+      "waitFor": "!document.querySelector('.peek[open]')"
+    },
+    {
+      "expect": "location.pathname === '/zh/' && document.title === '活得更久：64 项长寿研究的白话解读' || location.pathname === '/zh/'",
+      "label": "Esc closes it and the URL is the wall's again"
+    },
+    {
+      "expect": "document.activeElement === document.querySelector('[data-wall] > li[data-kind=study]').querySelector('.tile__link')",
+      "label": "focus returns to the card it opened from"
+    },
+    {
+      "read": "document.title",
+      "label": "title after closing"
+    },
+    {
+      "read": "history.forward()",
+      "label": "go forward"
+    },
+    {
+      "waitFor": "document.querySelector('.peek[open] #peek-title')"
+    },
+    {
+      "expect": "location.pathname === new URL(document.querySelector('[data-wall] > li[data-kind=study]').dataset.href, location.origin + '/zh/').pathname",
+      "label": "Forward reopens the quick look"
+    },
+    {
+      "read": "history.back()",
+      "label": "go back"
+    },
+    {
+      "waitFor": "!document.querySelector('.peek[open]')"
+    },
+    {
+      "expect": "location.pathname === '/zh/'",
+      "label": "Back closes it"
+    },
+    {
+      "click": "[data-wall] > li[data-kind=study] .tile__link"
+    },
+    {
+      "waitFor": "document.querySelector('.peek[open] #peek-title')"
+    },
+    {
+      "click": "[data-peek-full]",
+      "nav": true
+    },
+    {
+      "expect": "document.querySelector('h1.page-title') && !document.querySelector('dialog[open]') && document.querySelectorAll('[data-peek]').length === 1",
+      "label": "read it all lands on the full page"
+    },
+    {
+      "read": "history.back()",
+      "label": "back from the full page"
+    },
+    {
+      "waitFor": "location.pathname === '/zh/' && document.readyState === 'complete'"
+    },
+    {
+      "expect": "!document.querySelector('.peek[open]')",
+      "label": "coming back to the wall shows the wall, not a stale quick look"
+    },
+    {
+      "go": "/zh/studies/coffee/",
+      "width": 1440
+    },
+    {
+      "click": "[aria-labelledby=related] [data-wall] > li .tile__link"
+    },
+    {
+      "waitFor": "document.querySelector('.peek[open] #peek-title') && !document.querySelector('[data-peek-body]').hasAttribute('aria-busy')"
+    },
+    {
+      "expect": "document.querySelector('[data-peek-pos]').textContent.endsWith('/ ' + document.querySelectorAll('[aria-labelledby=related] [data-wall] > li').length)",
+      "label": "related cards on a study page open the quick look too"
+    },
+    {
+      "press": "Escape"
+    },
+    {
+      "waitFor": "!document.querySelector('.peek[open]') && location.pathname === '/zh/studies/coffee/'"
+    },
+    {
+      "go": "/zh/",
+      "width": 390
+    },
+    {
+      "click": "[data-wall] > li[data-kind=study] .tile__link"
+    },
+    {
+      "waitFor": "document.querySelector('.peek[open] #peek-title') && !document.querySelector('[data-peek-body]').hasAttribute('aria-busy')"
+    },
+    {
+      "expect": "document.querySelector('.peek').getBoundingClientRect().bottom >= innerHeight - 1 && document.querySelector('.peek').getBoundingClientRect().width === innerWidth",
+      "label": "on a phone it is a sheet from the bottom"
+    },
+    {
+      "shot": "peek-390",
+      "viewport": true
+    },
+    {
+      "click": "[data-peek-close]"
+    },
+    {
+      "waitFor": "!document.querySelector('.peek[open]')"
+    },
+    {
+      "go": "/ar/",
+      "width": 1440
+    },
+    {
+      "click": "[data-wall] > li[data-kind=study] .tile__link"
+    },
+    {
+      "waitFor": "document.querySelector('.peek[open] #peek-title') && !document.querySelector('[data-peek-body]').hasAttribute('aria-busy')"
+    },
+    {
+      "press": "ArrowLeft"
+    },
+    {
+      "waitFor": "document.querySelector('[data-peek-pos]').textContent.startsWith('2 /')"
+    },
+    {
+      "expect": "true",
+      "label": "in Arabic ← goes to the next card"
+    },
+    {
+      "shot": "peek-ar-1440",
+      "viewport": true
+    },
+    {
+      "go": "/zh/",
+      "width": 1440,
+      "noScript": true
+    },
+    {
+      "expect": "document.querySelector('[data-wall] > li[data-kind=study] .tile__link').getAttribute('href') === document.querySelector('[data-wall] > li[data-kind=study]').dataset.href",
+      "label": "without JS a card is a plain link to the study page"
+    }
+  ]
+}

@@ -1,8 +1,9 @@
 // Check the content model and the built site in dist/. Run after `npm run build`. Exits 1 on any problem.
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { gzipSync } from 'node:zlib';
 import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { DIRECTIONS, type Direction } from '../src/directions.ts';
+import { DIRECTIONS } from '../src/directions.ts';
 import { EXPLAIN_STAGE, type Explainer } from '../src/explain.ts';
 import { FINGERPRINT_FILE, readFingerprints } from '../src/fingerprint.ts';
 import { escape } from '../src/html.ts';
@@ -238,30 +239,90 @@ for (const locale of ENABLED_LOCALES) {
   }
 }
 
-// The home page lists strong evidence by direction: a study that found harm or no effect must never sit under "do this".
-const HOME_SECTIONS: Record<string, readonly Direction[]> = { helps: ['helps'], 'no-help': ['harms', 'no-effect'] };
-const directionById = new Map(up.studies.map((s) => [s.id, s.direction]));
+// Every card on a wall carries its study's topic, grade and direction, links to that study's page, and shows only that
+// direction's tag. The wall's filters read these attributes, so a wrong one would put a harmful study under "helps".
+const byId = new Map(up.studies.map((s) => [s.id, s]));
+let wallCards = 0;
 const homeCounts: string[] = [];
-for (const locale of ENABLED_LOCALES) {
-  const file = `dist/${locale.code}/index.html`;
-  const text = readFileSync(file, 'utf8');
-  for (const [id, allowed] of Object.entries(HOME_SECTIONS)) {
-    const body = new RegExp(`<section class="section" aria-labelledby="${id}">([\\s\\S]*?)</section>`).exec(text)?.[1];
-    if (!body) {
-      problems.push(`${file}: no section "${id}"`);
+for (const file of pages) {
+  const text = readFileSync(join('dist', file), 'utf8');
+  if (!text.includes(' data-wall')) continue;
+  const urlPath = file.replace(/index\.html$/, '');
+  for (const m of text.matchAll(/<li data-id="([^"]+)"([^>]*)>([\s\S]*?)<\/li>/g)) {
+    const [, id, attrs, body] = m as unknown as [string, string, string, string];
+    const s = byId.get(id);
+    const at = `dist/${file}: card ${id}`;
+    if (!s) {
+      problems.push(`${at} names no study`);
       continue;
     }
-    const items = [...body.matchAll(/<a class="xxd-card study-card" href="[^"]*studies\/([^/"]+)\/">([\s\S]*?)<\/a>/g)].map((m) => ({ studyId: m[1], item: m[2] as string }));
-    if (!items.length) problems.push(`${file}: section "${id}" lists no studies`);
-    for (const { studyId, item } of items) {
-      const direction = studyId === undefined ? undefined : directionById.get(studyId);
-      const tags = directionTag(item).map((tag) => tag.direction);
-      if (!direction || !allowed.includes(direction)) problems.push(`${file}: section "${id}" lists ${studyId}, whose direction is ${direction}`);
-      if (tags.length !== 1 || tags[0] !== direction) problems.push(`${file}: ${studyId} in section "${id}" is tagged ${JSON.stringify(tags)}`);
+    wallCards++;
+    const attr = (name: string) => new RegExp(`\\sdata-${name}="([^"]*)"`).exec(attrs)?.[1];
+    for (const [name, want] of [['topic', s.topic], ['grade', s.grade], ['direction', s.direction]] as const) {
+      const got = attr(name);
+      if (got !== undefined && got !== want) problems.push(`${at} has data-${name}="${got}", expected "${want}"`);
     }
-    homeCounts.push(`${locale.code} ${id} ${items.length}`);
+    if (attr('direction') !== s.direction) problems.push(`${at} has no data-direction="${s.direction}"`);
+    const href = attr('href');
+    const target = href && decodeURIComponent(new URL(href, `https://site.invalid/${urlPath}`).pathname.slice(1));
+    if (!target || !target.endsWith(`/studies/${id}/`)) problems.push(`${at} links to ${href}, not its own study page`);
+    const tags = directionTag(body).map((tag) => tag.direction);
+    if (tags.some((d) => d !== s.direction)) problems.push(`${at} is tagged ${JSON.stringify(tags)}, expected only "${s.direction}"`);
   }
 }
+// The home wall shows every study once.
+for (const locale of ENABLED_LOCALES) {
+  const text = readFileSync(`dist/${locale.code}/index.html`, 'utf8');
+  const ids = [...text.matchAll(/<li data-id="([^"]+)"/g)].map((m) => m[1]);
+  const missing = up.studies.filter((s) => !ids.includes(s.id)).map((s) => s.id);
+  if (missing.length || ids.length !== up.studies.length) problems.push(`dist/${locale.code}/index.html: home wall has ${ids.length} cards, missing ${missing.join(', ') || 'none'}`);
+  const kinds = ['study', 'myth', 'guess'].map((k) => `${k} ${text.split(`data-kind="${k}"`).length - 1}`);
+  homeCounts.push(`${locale.code} ${kinds.join(' ')}`);
+}
+
+// The quick look shows a study page's [data-peek] part, so every study page has exactly one, holding its <h1> and answer.
+for (const locale of ENABLED_LOCALES) {
+  for (const s of up.studies) {
+    const file = `dist/${locale.code}/studies/${s.id}/index.html`;
+    const text = distText(`${locale.code}/studies/${s.id}/index.html`);
+    const parts = text.split(' data-peek>').length - 1;
+    const part = text.split(' data-peek>')[1]?.split('<nav class="deep"')[0] ?? '';
+    if (parts !== 1) problems.push(`${file}: ${parts} [data-peek] parts, expected 1`);
+    else if (!/<h1[\s>]/.test(part) || !part.includes(escape(s.explain[locale.code].answer))) problems.push(`${file}: its [data-peek] part lacks the <h1> or the answer`);
+  }
+}
+
+// Every page in a language folder has the side rail (every section and topic) and the phone tab bar.
+let navPages = 0;
+for (const file of pages) {
+  if (!ENABLED_LOCALES.some((l) => file.startsWith(`${l.code}/`))) continue;
+  const text = readFileSync(join('dist', file), 'utf8');
+  const rail = /<nav class="site-rail"[\s\S]*?<\/nav>/.exec(text)?.[0] ?? '';
+  const tabs = /<nav class="site-tabs"[\s\S]*?<\/nav>/.exec(text)?.[0] ?? '';
+  const railLinks = rail.match(/class="site-rail__item"/g)?.length ?? 0;
+  const tabLinks = tabs.match(/class="site-tabs__item"/g)?.length ?? 0;
+  if (railLinks !== 15 || tabLinks !== 4) problems.push(`dist/${file}: side rail has ${railLinks} links and tab bar ${tabLinks}, expected 15 and 4`);
+  if ((rail.match(/aria-current="page"/g)?.length ?? 0) > 1) problems.push(`dist/${file}: more than one current page in the side rail`);
+  navPages++;
+}
+
+// Size budgets from docs/redesign/PERF.md, gzipped as Cloudflare serves them.
+const gz = (file: string) => gzipSync(readFileSync(join('dist', file)), { level: 9 }).length;
+const BUDGET: [string, (f: string) => boolean, number][] = [
+  ['home', (f) => /^[a-z]{2}\/index\.html$/.test(f), 25_000],
+  ['wall', (f) => /^[a-z]{2}\/(studies|myths|saved|topics\/[^/]+)\/index\.html$/.test(f), 25_000],
+  ['study', (f) => /^[a-z]{2}\/studies\/[^/]+\/index\.html$/.test(f), 11_500],
+];
+const sizes: string[] = [];
+for (const [name, match, max] of BUDGET) {
+  const own = pages.filter(match);
+  const worst = Math.max(...own.map(gz));
+  if (worst > max) problems.push(`${name} pages: largest is ${worst} bytes gzipped, budget ${max}`);
+  sizes.push(`${name} ≤ ${(worst / 1000).toFixed(1)} kB (budget ${max / 1000})`);
+}
+const ownAssets = gz('assets/site.js') + gz('assets/site.css');
+if (ownAssets > 18_000) problems.push(`assets/site.js + site.css: ${ownAssets} bytes gzipped, budget 18000`);
+sizes.push(`site.js + site.css ${(ownAssets / 1000).toFixed(1)} kB (budget 18)`);
 
 if (problems.length) {
   console.error(`check failed with ${problems.length} problems:\n  ${problems.join('\n  ')}`);
@@ -272,7 +333,10 @@ console.log(`content: ${up.studies.length} studies in ${codes}, each showing its
 console.log(`upstream: all ${up.studies.length} records match the fingerprint they had when the site's layers were last checked (${FINGERPRINT_FILE})`);
 console.log(`explain review: ${ENABLED_LOCALES.map((l) => `${l.code} ${EXPLAIN_STAGE[l.code]}`).join(', ')}`);
 console.log(`direction: every study page shows its tag (${DIRECTIONS.map((d) => `${d} ${up.studies.filter((s) => s.direction === d).length}`).join(', ')})`);
-console.log(`home: no harms or no-effect study under "helps" (${homeCounts.join(', ')})`);
+console.log(`walls: ${wallCards} cards each carry their study's topic, grade and direction, link to its page and show only its tag; every home wall shows all ${up.studies.length} (${homeCounts.join(', ')})`);
+console.log(`quick look: every study page has one [data-peek] part with its <h1> and answer`);
+console.log(`nav: ${navPages} pages have the side rail (5 sections, 10 topics) and the 4-tab phone bar`);
+console.log(`size: ${sizes.join(', ')}`);
 console.log(`ui: src/ui/{${ENABLED_LOCALES.map((l) => l.code).join(',')}}.json have every key and placeholder of zh.json, and no value starts with TODO`);
 console.log(`pages: ${pages.length} HTML files, ${links} internal links and assets resolve`);
 console.log(`h1: every page has exactly one <h1>`);

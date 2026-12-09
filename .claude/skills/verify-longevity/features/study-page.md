@@ -4,7 +4,7 @@ A study page answers one reader question in a fixed storyline: what to do, why, 
 
 ## Sub-features
 
-- `study-storyline` puts the sections `todo`, `why`, `claim`, `caution`, `evidence` and `sources` in that reading order.
+- `study-storyline` puts the quick part first (`todo`, `why`, `caution`, inside `[data-peek]`, which the quick look shows), then a `nav.deep` with chips to the detail, then `claim`, `evidence` and `sources`.
 - `study-dates` shows the date of the upstream data and the date the explanation was revised, as two `<time>` elements.
 - `study-sources` links each paper to PubMed or its DOI.
 - `study-raw` opens a closed `details.raw` fold holding upstream's original fields.
@@ -25,7 +25,7 @@ Preconditions:
 - `alcohol`, `coffee` and `aspirin-primary-prevention` have finished explanations in every language, so use one of them.
 
 - **Open.** Step `{ "go": "/zh/studies/alcohol/", "expectStatus": 200 }`. `h1.page-title` reads `每天喝一点酒，对身体有好处吗？`.
-- **Storyline.** The ids of `#todo, #why, #claim, #caution, #evidence, #sources` in document order join to `todo,why,claim,caution,evidence,sources`.
+- **Storyline.** The ids of `#todo, #why, #claim, #caution, #evidence, #sources` in document order join to `todo,why,caution,claim,evidence,sources`, and the page has exactly one `[data-peek]`.
 - **Dates.** `.section__note time` has two elements whose `datetime` values are `2026-10-22` and `2026-11-27` (upstream commit date, explanation revision date).
 - **Sources.** `a.source__title[href^="https://pubmed.ncbi.nlm.nih.gov/"]` exists.
 - **Raw data.** The fold starts closed. Step `{ "click": "details.raw > summary" }`. `details.raw` is open and its text is over 200 characters.

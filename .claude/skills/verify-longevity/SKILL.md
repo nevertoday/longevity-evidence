@@ -5,7 +5,7 @@ description: Drive the 活得更久 / Live Longer static site (longevity.xiaoxia
 
 # Verify the Live Longer site
 
-The site is static. `npm run build` writes 633 indexed pages and 8 unindexed saved-list pages in 8 languages to `dist/`, and Cloudflare Workers static assets serves them (`wrangler.jsonc`). There is no login, no database and no server code; the saved list lives in the reader's localStorage. Readers do ten things, and each has a journey in `journeys/` and a recipe in `features/`.
+The site is static. `npm run build` writes 633 indexed pages and 8 unindexed saved-list pages in 8 languages to `dist/`, and Cloudflare Workers static assets serves them (`wrangler.jsonc`). There is no login, no database and no server code; the saved list lives in the reader's localStorage. Readers do thirteen things, and each has a journey in `journeys/` and a recipe in `features/`.
 
 The helper `drive.ts` does everything: it checks the build, starts one `wrangler dev` and one headless Chrome, plays a journey, saves evidence and stops both. Run every command from the repo root.
 
@@ -46,19 +46,20 @@ A journey is JSON: `{ "name": "...", "steps": [ ... ] }`. Steps run in order:
 
 | Step | What it does |
 | --- | --- |
-| `{ "go": "/zh/", "width": 390, "scheme": "light", "acceptLanguage": "zh-CN", "noScript": false, "expectStatus": 200 }` | Navigate like a reader. Width 390 is a phone and 1440 a desktop. The defaults are 390, light and `zh-CN,zh;q=0.9`. |
+| `{ "go": "/zh/", "width": 390, "scheme": "light", "acceptLanguage": "zh-CN", "noScript": false, "expectStatus": 200, "cpu": 4, "slow": true }` | Navigate like a reader. Width 390 is a phone and 1440 a desktop. The defaults are 390, light and `zh-CN,zh;q=0.9`. `cpu` slows the CPU by that factor; `slow` emulates slow 4G (150 ms, 1.6 Mbps) with the cache off. |
 | `{ "click": "<css>", "text": "<visible text>", "nav": true }` | A real mouse press and release at the first line box of the first match. `text` picks the match by its visible label. `nav` waits for the next page load. |
 | `{ "type": "<css>", "text": "咖啡" }` | Focus the field, select its contents and type over them. |
 | `{ "choose": "<css select>", "value": "drinking" }` | Pick a `<select>` option by value. See the Gotchas in `features/README.md`. |
-| `{ "press": "Escape" }` | Escape, Enter, Tab, ArrowDown, ArrowUp or Space. |
+| `{ "press": "Escape" }` | Escape, Enter, Tab, ArrowDown, ArrowUp, ArrowLeft, ArrowRight, Space or Slash. |
 | `{ "waitFor": "<js>", "timeout": 5000 }` | Wait until the expression is truthy. |
 | `{ "expect": "<js>", "label": "..." }` | Fail the step unless the expression is truthy. |
 | `{ "read": "<js>", "label": "..." }` | Record a value in the log without judging it. |
 | `{ "shot": "name", "viewport": false }` | Full-page PNG. Set `viewport` for menus and popovers. |
 | `{ "snapshot": "name" }` | The URL, title, lang, dir, theme and visible text of `<main>`. |
 | `{ "fetch": "/robots.txt", "label": "...", "expectStatus": 200 }` | A plain HTTP request without redirects, for headers and status. |
+| `{ "measure": "home", "settle": 1000, "max": { "cls": 0.02 } }` | After `settle` ms, record layout shift, LCP, FCP, long tasks, DOM size, bytes, the wall's packing times and the quick look's time, and fail if any named in `max` is over. See `features/perf.md`. |
 
-Use stable handles that already exist in the markup: ids (`#filter-q`, `#filter-topic`, `#appearance-pop`), `data-filter-*` attributes, `aria-label` on `nav`, `hreflang` on language links, and `href` endings such as `a.topic-card[href$='/topics/drinking/']`. Never use coordinates or nth-child.
+Use stable handles that already exist in the markup: ids (`#filter-q`, `#filter-grade`, `#appearance-pop`), `data-*` attributes (`[data-set=topic][data-value=drinking]`, `li[data-id=coffee]`, `[data-peek-full]`), `aria-label` on `nav`, `hreflang` on language links, and `href` endings such as `.site-rail a[href$='/topics/drinking/']`. Never use coordinates or nth-child.
 
 For a check no journey covers yet, copy the closest journey to `$TMPDIR`, edit it and run it. Add it to `journeys/` and its feature file once it proves something lasting.
 

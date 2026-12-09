@@ -175,8 +175,8 @@
       "noScript": true
     },
     {
-      "expect": "!document.querySelector('[data-saved-nojs]').hidden && document.querySelector('[data-saved]').hidden && document.querySelector('[data-saved-link]').hidden",
-      "label": "without JS: the explanation shows, the list and icon stay hidden"
+      "expect": "!document.querySelector('[data-saved-nojs]').hidden && document.querySelector('[data-saved]').hidden && !document.querySelector('[data-saved-link]').hidden && document.querySelector('[data-saved-badge]').hidden",
+      "label": "without JS: the explanation shows, the list and badge stay hidden, the link stays put"
     },
     {
       "go": "/zh/studies/coffee/",

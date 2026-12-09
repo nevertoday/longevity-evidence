@@ -45,6 +45,8 @@ write(
   ]),
 );
 write('robots.txt', robotsTxt());
+// Every page links its scripts and styles with ?v=<hash of the file>, so a version never changes under its URL.
+write('_headers', ['/assets/*', '/vendor/*'].map((path) => `${path}\n  Cache-Control: public, max-age=31536000, immutable\n`).join(''));
 for (const file of VENDOR_FILES) cpSync(join('vendor/xxd', file), join(TMP, 'vendor/xxd', file));
 cpSync('src/assets', join(TMP, 'assets'), { recursive: true });
 

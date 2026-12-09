@@ -1,11 +1,11 @@
 # Keep my list
 
-A reader saves studies to a list kept in this browser's localStorage (`healthy-saved`, a JSON array of study ids, newest first), opens the list from the bookmark icon in the header, removes studies with undo, and sends the list to someone as a link.
+A reader saves studies to a list kept in this browser's localStorage (`healthy-saved`, a JSON array of study ids, newest first), opens the list from the bookmark icon in the side rail (the top bar on phones), removes studies with undo, and sends the list to someone as a link.
 
 ## Sub-features
 
-- `saved-add` puts 加入我的清单 under a study's facts. Clicking it presses the button (`已在我的清单`), raises the header count and shows a toast with 去看看. Clicking again removes it, with 撤销 in the toast.
-- `saved-header` shows a bookmark icon in every page header, with the count once the list has studies. Its `aria-label` reads `我的清单：N`.
+- `saved-add` puts 加入我的清单 under a study's facts. Clicking it presses the button (`已在我的清单`), raises the count on the bookmark icon and shows a toast with 去看看. Clicking again removes it, with 撤销 in the toast.
+- `saved-header` shows a bookmark icon on every page, always in place so nothing shifts, with the count badge (`[data-saved-badge]`) once the list has studies. The quick look's save button counts too. Its `aria-label` reads `我的清单：N`.
 - `saved-page` at `/<lang>/saved/` shows the saved cards newest first, each with 移出清单. Removing moves focus to the next card's button, or to the empty state.
 - `saved-share` copies `/<lang>/saved/?ids=a,b` to the clipboard.
 - `saved-shared` opens such a link. It shows the named studies (unknown ids dropped), hides remove and share, and leaves the reader's own list alone until 存到我的清单 merges them in front without doubles.

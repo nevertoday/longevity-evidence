@@ -1,20 +1,22 @@
-# Browse by topic
+# Browse the site
 
-A reader starts on a language home page, picks one of ten everyday topics, opens a study card from that topic, and can step back to the topic through the breadcrumb. The home page also opens with a search box, and its two study lists show six cards at a time.
+Every page has the same frame: a side rail on wide screens with the five sections and the ten topics, and on phones a top bar plus a four-tab bar at the bottom. The home page is one wall of all 64 studies, mixing plain study cards, popular-claim cards and guess cards, with search and chips above it. A topic page opens with an overview of how its studies came out, then the topic's wall. Each card opens a quick look (see `peek.md`), whose "read it all" leads to the full study; the study's breadcrumb leads back to its topic.
 
 ## Sub-features
 
-- `browse-home` shows a heading, a search box and ten topic buttons.
-- `browse-topic` opens a topic page titled by a reader's question, listing that topic's study cards.
-- `browse-study` opens a study from its card.
+- `browse-rail` lists 5 sections and 10 topics with counts, marks the current page with `aria-current="page"`, and on a study page marks the study's topic with `data-within`.
+- `browse-tabs` replaces the rail below 1024 px with a fixed bar of the first four sections.
+- `browse-home` shows a heading, the filter dock and one wall of all 64 studies, of three kinds (`data-kind` study, myth, guess).
+- `browse-topic` opens a topic page with its overview (`section[aria-labelledby=overview]`: split by direction, a bar, the strongest study, a link to the topic's popular claims) and its wall.
+- `browse-study` opens a study from its card, through the quick look.
 - `browse-crumb` returns from a study to its topic through the breadcrumb.
-- `browse-search` sends the home search to the studies page, already filtered.
-- `browse-pager` shows six cards per home list, and 换一批 brings the next six. Without JS every card shows.
+- `browse-search` filters the home wall in place and keeps the query in the URL.
+- `browse-nojs` shows every card and hides the dock when scripts are off.
 
 ## How to get to it (user POV)
 
-- Open `/zh/` (or any language home) and choose a topic button under the search box.
-- Choose a study card on the topic page.
+- Open `/zh/` and choose a topic in the side rail (wide) or a topic chip (phone).
+- Choose a card; in its quick look choose `读全文`.
 - On a study page, choose the topic name in the breadcrumb (`nav` labelled `位置` in Chinese).
 
 ## Driving it with drive.ts
@@ -23,18 +25,17 @@ Preconditions:
 
 - The baseline preconditions in `README.md` hold.
 
-- **Home.** Open `/zh/`. Step `{ "go": "/zh/", "expectStatus": 200 }`. `document.querySelectorAll('.topic-chips a').length` is `10`.
-- **Topic.** Choose the drinking button. Step `{ "click": ".topic-chips a[href$='/topics/drinking/']", "nav": true }`. The path is `/zh/topics/drinking/` and the title is `喝什么好？酒能喝吗？ · 活得更久`.
-- **Study.** Choose the alcohol card. Step `{ "click": "a.study-card[href$='/studies/alcohol/']", "nav": true }`. The path is `/zh/studies/alcohol/`.
-- **Breadcrumb.** Choose the topic in the breadcrumb. Step `{ "click": "nav[aria-label='位置'] a[href$='/topics/drinking/']", "nav": true }`. The path is `/zh/topics/drinking/` again.
-- **Pager.** At width 390, `[aria-labelledby=helps] .card-grid > li:not([hidden])` counts 6. Click `[aria-labelledby=helps] [data-pager-next]`. Still 6 show, and the first card is now hidden.
-- **Search.** Type `咖啡` into `#home-q` and press Enter. The page lands on `/zh/studies/?q=%E5%92%96%E5%95%A1`, `#filter-q` holds `咖啡`, and the count reads `显示 2 / 64 项`.
-- **No JS.** Open `/zh/` with `"noScript": true`. All 15 helps cards show and `[data-pager-more]` stays hidden.
-- **Proof.** Run `journeys/browse.json`. The evidence holds `05-home.png`, `10-topic-drinking.txt` (the topic's visible text), `16-topic-drinking.png` and `26-search-coffee.png`.
+- **Home.** Step `{ "go": "/zh/", "width": 1440 }`. `.site-rail .site-rail__item` counts 15, the current one is the home link, and `[data-wall] > li` counts 64 with `data-packed` on the wall.
+- **Topic.** Step `{ "click": ".site-rail a[href$='/topics/drinking/']", "nav": true }`. The path is `/zh/topics/drinking/`, the rail marks it, the overview is there and `li[data-id=alcohol]` is on the wall.
+- **Study.** Click `li[data-id=alcohol] .tile__link`, wait for `.peek[open] #peek-title`, then `{ "click": "[data-peek-full]", "nav": true }`. The path is `/zh/studies/alcohol/` and `.site-rail [data-within]` is the drinking topic.
+- **Breadcrumb.** Step `{ "click": "nav[aria-label='位置'] a[href$='/topics/drinking/']", "nav": true }`. The path is `/zh/topics/drinking/` again.
+- **Phone.** At width 390 the tab bar shows 4 items, the rail is `display: none`, and the wall has two columns.
+- **Search.** Type `咖啡` into `#filter-q`. The URL becomes `?q=%E5%92%96%E5%95%A1` and the coffee card stays visible.
+- **No JS.** Open `/zh/` with `"noScript": true`. All 64 cards show and `.dock` is `display: none`.
+- **Proof.** Run `journeys/browse.json`.
 
 ## Gotchas
 
-- Links are relative (`../zh/topics/...`), so assert with `href$=` endings, never full hrefs.
-- `#helps` is the section heading's id. Select the section with `[aria-labelledby=helps]`.
-- The home page has no topic cards (`a.topic-card`). Only the 404 page has them.
-- The breadcrumb's `aria-label` is translated: `位置` in Chinese and something else in every other language. Read it from the page before you write a selector for another language.
+- Links are relative (`../topics/...`). Assert with `href$=` endings or with the resolved `a.href`, never raw `getAttribute('href')` equality.
+- While a quick look is open the address bar holds the study's URL, so relative hrefs on the page resolve against it. Compare paths through `new URL(href, location.origin + '/zh/')`.
+- The breadcrumb's `aria-label` is translated. Read it from the page before you write a selector for another language.

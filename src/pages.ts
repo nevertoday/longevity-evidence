@@ -1,3 +1,5 @@
+import { createHash } from 'node:crypto';
+import { readFileSync } from 'node:fs';
 import { renderClaim } from './claim.ts';
 import { DIRECTIONS, type Direction } from './directions.ts';
 import { EVIDENCE_KINDS, EXPLAIN_STAGE, type EvidenceKind } from './explain.ts';
@@ -130,26 +132,13 @@ const VERDICT_TONE: Record<VerdictId, string | null> = { corrected: 'warning', p
 // Bars filled out of four, so the strength reads without knowing the letter scale.
 const STRENGTH: Record<Grade, number> = { A: 4, B: 3, C: 2, D: 1 };
 
-// Home page lists: grade A or B, split by which way the evidence points, strongest grade first.
-const HOME_LISTS = {
-  // Trials in diagnosed patients are not advice for healthy readers, so they stay on the illness topic page.
-  helps: (s: Study) => s.direction === 'helps' && s.topic !== 'illness',
-  'no-help': (s: Study) => s.direction === 'harms' || s.direction === 'no-effect',
-} as const;
-
-const HOME_MYTHS = 6;
 const RELATED = 3;
-// Home lists show this many cards at a time once site.js runs, with a button for the next few.
-const HOME_CARDS = 6;
 
 // Studies a reader can guess: weak evidence (grade D) and treatment trials in patients are left out.
 const isQuizzable = (s: Study) => s.grade !== 'D' && s.topic !== 'illness';
 const QUIZ_ROUND = 10;
-
-function strongEvidence(studies: readonly Study[], keep: (s: Study) => boolean): Study[] {
-  const picked = studies.filter((s) => (s.grade === 'A' || s.grade === 'B') && keep(s));
-  return sortByGrade(TOPICS.flatMap((topic) => picked.filter((s) => s.topic === topic)));
-}
+// On the home wall, every this-many-th quizzable study that is not a popular claim asks the reader to guess first.
+const GUESS_EVERY = 3;
 
 const byTopicThenGrade = (studies: readonly Study[]) => TOPICS.flatMap((topic) => sortByGrade(studies.filter((s) => s.topic === topic)));
 
@@ -180,42 +169,148 @@ function topicLabel(ctx: Ctx, topic: TopicId): Html {
   return html`<span class="topic-label">${icon(TOPIC_ICON[topic], 14)}${ctx.t(`topic.${topic}` as const)}</span>`;
 }
 
-// The one study card: home lists, topic pages, the full list and "related" all use it. The whole card is the link.
-function studyCard(ctx: Ctx, s: Study, level: 2 | 3): Html {
-  const e = s.explain[ctx.locale.code];
-  const h = raw(`h${level}`);
-  return html`<a class="xxd-card study-card" href="${link(ctx, { kind: 'study', study: s })}">
-${topicLabel(ctx, s.topic)}
-<${h} class="study-card__title">${e.question}</${h}>
-<p class="study-card__text">${e.answer}</p>
-<span class="card-foot">${directionChip(ctx, s.direction)}${strength(ctx, s.grade)}</span>
-</a>`;
+// What a wall's search box matches besides the card's own text: upstream's wording and the topic and direction labels.
+// The question and answer are on the card already, so site.js reads them from there.
+function searchText(ctx: Ctx, s: Study): string {
+  const tx = s.text[ctx.locale.code];
+  return [tx.title, tx.factor, tx.takeaway, ctx.t(`topic.${s.topic}` as const), ctx.t(`direction.${s.direction}` as const)].join(' ');
 }
 
-const studyCards = (ctx: Ctx, studies: readonly Study[], level: 2 | 3) =>
-  html`<ul class="card-grid">${studies.map((s) => html`<li>${studyCard(ctx, s, level)}</li>`)}</ul>`;
+// One card on a wall. A popular claim reads as a myth; on the home wall some quizzable studies ask for a guess first.
+// Every kind links to its study page, so without site.js a card is an ordinary link.
+type TileKind = 'study' | 'myth' | 'guess';
+type Tile = { kind: TileKind; study: Study };
 
-// Same title as a study card, so the finding below answers a question the reader can see.
-function mythCard(ctx: Ctx, s: Study, level: 2 | 3): Html {
-  const e = s.explain[ctx.locale.code];
-  const h = raw(`h${level}`);
-  return html`<a class="xxd-card study-card myth-card" href="${link(ctx, { kind: 'study', study: s })}">
-${topicLabel(ctx, s.topic)}
-<${h} class="study-card__title">${e.question}</${h}>
-<p class="myth-card__line"><span class="kicker">${ctx.t('myths.claim')}</span>${e.myth}</p>
-<p class="myth-card__line"><span class="kicker">${ctx.t('myths.evidence')}</span>${e.answer}</p>
-<span class="card-foot">${verdictChip(ctx, s.verdict)}${strength(ctx, s.grade)}</span>
-</a>`;
+// The ratio as a reader says it ("about 15% lower risk"), with its interval. Null for weak evidence (grade D): a crisp
+// picture would lend it a precision it does not have.
+function effectSay(ctx: Ctx, s: Study): { say: string; style: string } | null {
+  const fx = s.effect;
+  if (!fx || s.grade === 'D') return null;
+  const { t } = ctx;
+  const pct = (x: number) => Math.round(Math.abs(1 - x) * 100);
+  const say =
+    fx.high < 1
+      ? t('study.effect.lower', { pct: pct(fx.ratio), from: pct(fx.high), to: pct(fx.low) })
+      : fx.low > 1
+        ? t('study.effect.higher', { pct: pct(fx.ratio), from: pct(fx.low), to: pct(fx.high) })
+        : t('study.effect.unsure', { lower: pct(fx.low), higher: pct(fx.high) });
+  return { say, style: `--lo: ${effectAt(fx.low)}; --hi: ${effectAt(fx.high)}; --at: ${effectAt(fx.ratio)}` };
 }
 
-const mythCards = (ctx: Ctx, studies: readonly Study[], level: 2 | 3) =>
-  html`<ul class="card-grid">${studies.map((s) => html`<li>${mythCard(ctx, s, level)}</li>`)}</ul>`;
+const effectPlot = (style: string, mini = false) =>
+  html`<div class="effect-plot${mini ? ' effect-plot--mini' : ''}" aria-hidden="true" style="${style}"><span class="effect-plot__range"></span><span class="effect-plot__dot"></span></div>`;
 
-// Without site.js every card shows. With it, HOME_CARDS show and a button brings the next ones.
-function pagedCards(ctx: Ctx, studies: readonly Study[], level: 2 | 3): Html {
-  if (studies.length <= HOME_CARDS) return studyCards(ctx, studies, level);
-  return html`<div data-pager data-size="${HOME_CARDS}">${studyCards(ctx, studies, level)}
-<p class="more" data-pager-more hidden><button class="xxd-btn" data-variant="outline" type="button" data-pager-next>${icon('RefreshCw', 14)}${ctx.t('home.shuffle')}</button></p></div>`;
+function tileBody(ctx: Ctx, { kind, study: s }: Tile, level: 2 | 3): Html {
+  const { t } = ctx;
+  const e = s.explain[ctx.locale.code];
+  const href = link(ctx, { kind: 'study', study: s });
+  const h = raw(`h${level}`);
+  const top = html`<p class="tile__top">${topicLabel(ctx, s.topic)}</p>`;
+  const title = html`<${h} class="tile__title"><a class="tile__link" href="${href}" data-peek-link>${e.question}</a></${h}>`;
+  const foot = (chip: Html) => html`<p class="tile__foot">${chip}${strength(ctx, s.grade)}</p>`;
+  const fx = effectSay(ctx, s);
+  switch (kind) {
+    case 'study':
+      return html`<article class="xxd-card tile">${top}${title}<p class="tile__text">${e.answer}</p>${fx ? html`<div class="tile__effect"><p class="tile__say">${fx.say}</p>${effectPlot(fx.style, true)}</div>` : null}${foot(directionChip(ctx, s.direction))}</article>`;
+    case 'myth':
+      return html`<article class="xxd-card tile tile--myth">${top}${title}<p class="tile__claim"><span class="kicker">${t('myths.claim')}</span>${e.myth ?? ''}</p><p class="tile__claim"><span class="kicker">${t('myths.evidence')}</span>${e.answer}</p>${foot(verdictChip(ctx, s.verdict))}</article>`;
+    case 'guess':
+      return html`<article class="xxd-card tile tile--guess" data-answer="${s.direction}">
+<p class="tile__top"><span class="tile__kicker">${icon('Sparkle', 14)}${t('nav.quiz')}</span>${topicLabel(ctx, s.topic)}</p>
+<${h} class="tile__title">${e.question}</${h}>
+<div class="tile__choices" role="group" aria-label="${t('quiz.guess')}">${DIRECTIONS.map(
+          (d) => html`<button class="xxd-btn" data-variant="outline" data-size="sm" type="button" data-choice="${d}">${icon(DIRECTION_ICON[d], 14)}${t(`direction.${d}` as const)}</button>`,
+        )}</div>
+<details class="tile__reveal"><summary class="xxd-link">${t('quiz.reveal')}</summary>
+<p class="quiz-result" data-quiz-result aria-live="polite"></p>
+<p class="tile__text">${e.answer}</p>
+${foot(directionChip(ctx, s.direction))}
+<p class="tile__more"><a class="xxd-link" href="${href}" data-peek-link>${t('peek.open')}${icon('ArrowRight', 14)}</a></p>
+</details></article>`;
+  }
+}
+
+function tile(ctx: Ctx, x: Tile, level: 2 | 3): Html {
+  const s = x.study;
+  const href = link(ctx, { kind: 'study', study: s });
+  return html`<li data-id="${s.id}" data-kind="${x.kind}" data-href="${href}" data-topic="${s.topic}" data-grade="${s.grade}" data-direction="${s.direction}" data-search="${searchText(ctx, s)}">${tileBody(ctx, x, level)}</li>`;
+}
+
+const studyTiles = (studies: readonly Study[]): Tile[] => studies.map((study) => ({ kind: 'study', study }));
+
+// The home wall: topics take turns, strongest evidence first within each turn, so no topic fills a screen. Popular claims
+// read as myths, and every GUESS_EVERY-th other quizzable study asks for a guess.
+function homeTiles(studies: readonly Study[]): Tile[] {
+  const queues = TOPICS.map((topic) => sortByGrade(studies.filter((s) => s.topic === topic)));
+  const order: Study[] = [];
+  while (queues.some((q) => q.length)) order.push(...sortByGrade(queues.flatMap((q) => q.splice(0, 1))));
+  let quizzable = 0;
+  return order.map((study) => {
+    if (isMyth(study)) return { kind: 'myth', study };
+    if (isQuizzable(study) && quizzable++ % GUESS_EVERY === 1) return { kind: 'guess', study };
+    return { kind: 'study', study };
+  });
+}
+
+type WallOpts = { topics: boolean };
+
+// A filterable wall of cards. The controls render on the server, so they take their place before site.js runs; without
+// JS a <noscript> style hides them and every card stays a link. site.js lays the cards out as a masonry and opens a
+// card's study as a quick look over the wall.
+// The wall packs itself as the parser reaches its end, before the first paint, so a reader never sees cards jump into
+// their columns. The page's CSS is loaded by then (it blocks scripts) and every icon's box is reserved, so each card's
+// height is final. A filter in the URL changes which cards show, so then site.js packs once it has applied it, and the
+// wall stays hidden until then. site.js packs again with the same function whenever a card changes size.
+const PACK_SCRIPT = `document.documentElement.classList.add('js');window.packWall=function(w){performance.mark('pack-start');var g=parseFloat(getComputedStyle(w).columnGap)||0,c=[].filter.call(w.children,function(l){return!l.hidden}),s=c.map(function(l){return Math.ceil((l.getBoundingClientRect().height+g)/4)});c.forEach(function(l,i){l.style.gridRowEnd='span '+s[i]});w.dataset.packed='';performance.measure('pack','pack-start')}`;
+const PACK_NOW = raw(`<script>/[?&](q|topic|grade|direction)=/.test(location.search)||packWall(document.currentScript.previousElementSibling)</script>`);
+
+function wall(ctx: Ctx, tiles: readonly Tile[], opts: WallOpts): Html {
+  const { t } = ctx;
+  const total = tiles.length;
+  const n = (keep: (s: Study) => boolean) => tiles.filter((x) => keep(x.study)).length;
+  const chip = (set: 'topic' | 'direction', value: string, label: Part, plain: string, count: number) =>
+    html`<button class="xxd-chip" data-size="md" type="button" data-set="${set}" data-value="${value}" data-label="${plain}" aria-pressed="${value === '' ? 'true' : 'false'}">${label}<span class="chip-n" data-n>${count}</span></button>`;
+  const topics = TOPICS.filter((topic) => n((s) => s.topic === topic));
+  const directions = DIRECTIONS.filter((d) => n((s) => s.direction === d));
+  const vars = { count: '{count}' };
+  return html`<div class="wall-area">
+<form class="dock" id="filter" role="search" data-filter>
+<div class="dock__row">
+<div class="xxd-input-wrap dock__search"><i data-xxd-icon="Search" data-size="16"></i><input class="xxd-input" id="filter-q" name="q" type="search" autocomplete="off" aria-label="${t('studies.search.label')}" aria-keyshortcuts="/" placeholder="${t('studies.search.placeholder')}"><kbd class="dock__key" aria-hidden="true">/</kbd></div>
+<label class="xxd-select dock__grade"><select id="filter-grade" name="grade" aria-label="${t('studies.grade.label')}"><option value="">${t('studies.grade.all')}</option>${GRADES.map(
+    (g) => html`<option value="${g}">${t(`strength.${g}` as const)}</option>`,
+  )}</select></label>
+</div>
+<div class="chips" role="group" aria-label="${t('studies.direction.label')}">${chip('direction', '', t('studies.direction.all'), t('studies.direction.all'), total)}${directions.map((d) =>
+    chip('direction', d, html`${icon(DIRECTION_ICON[d], 14)}${t(`direction.${d}` as const)}`, t(`direction.${d}` as const), n((s) => s.direction === d)),
+  )}</div>
+<input type="hidden" name="direction" value=""><input type="hidden" name="topic" value="">
+</form>
+${opts.topics
+  ? html`<div class="dock-topics"><div class="chips chips--scroll" role="group" aria-label="${t('studies.topic.label')}">${chip('topic', '', t('studies.topic.all'), t('studies.topic.all'), total)}${topics.map((topic) =>
+      chip('topic', topic, html`${icon(TOPIC_ICON[topic], 14)}${t(`topic.${topic}` as const)}`, t(`topic.${topic}` as const), n((s) => s.topic === topic)),
+    )}</div></div>`
+  : null}
+<p class="filter-count"><span aria-live="polite" data-filter-count="${t('studies.shown', { shown: '{shown}', total: '{total}' })}">${t('studies.shown', { shown: total, total })}</span><button class="xxd-link" type="reset" form="filter" data-filter-reset hidden>${t('studies.reset')}</button></p>
+<ul class="wall" data-wall data-filter-list data-right="${t('quiz.right')}" data-wrong="${t('quiz.wrong')}">${tiles.map((x) => tile(ctx, x, 2))}</ul>${PACK_NOW}
+<div class="xxd-empty" data-filter-empty hidden data-loosen="${t('studies.loosen', { value: '{value}', count: '{count}' })}" data-one="${t('count.studies.one', vars)}" data-other="${t('count.studies.other', vars)}"><i data-xxd-icon="SearchX"></i><p class="xxd-empty__title">${t('studies.empty.title')}</p><p class="xxd-empty__text">${t('studies.empty.text')}</p><p class="loosen" data-filter-loosen></p></div>
+</div>
+${peekDialog(ctx)}`;
+}
+
+// The quick look: site.js fills it with the study page's own [data-peek] part, so the two always read the same.
+// Back closes it, because opening it pushes the study's URL.
+function peekDialog(ctx: Ctx): Html {
+  const { t } = ctx;
+  return html`<dialog class="peek" data-peek-dialog aria-labelledby="peek-title" data-pos="${t('peek.pos', { n: '{n}', total: '{total}' })}">
+<div class="peek__bar">
+<span class="peek__pos" data-peek-pos></span>
+<span class="peek__nav"><button class="xxd-btn peek__step" data-variant="ghost" data-size="sm" data-icon-only type="button" data-peek-step="-1" aria-label="${t('peek.prev')}" aria-keyshortcuts="ArrowLeft">${icon('ChevronLeft', 20)}</button><button class="xxd-btn peek__step" data-variant="ghost" data-size="sm" data-icon-only type="button" data-peek-step="1" aria-label="${t('peek.next')}" aria-keyshortcuts="ArrowRight">${icon('ChevronRight', 20)}</button></span>
+<button class="xxd-btn" data-variant="ghost" data-size="sm" data-icon-only type="button" data-peek-close aria-label="${t('peek.close')}">${icon('X', 20)}</button>
+</div>
+<div class="peek__body" data-peek-body></div>
+<div class="peek__foot">${saveButton(ctx, '')}<a class="xxd-btn peek__full" data-variant="primary" data-peek-full>${t('peek.full')}${icon('ArrowRight', 14)}</a></div>
+</dialog>`;
 }
 
 // One question. site.js turns the four directions into buttons; without it the answer sits in a <details>.
@@ -225,7 +320,7 @@ function quizItem(ctx: Ctx, s: Study): Html {
   return html`<li class="xxd-card quiz-item" data-answer="${s.direction}">
 ${topicLabel(ctx, s.topic)}
 <h2 class="study-card__title">${e.question}</h2>
-<div class="quiz-choices" role="group" aria-label="${t('quiz.guess')}" hidden>${DIRECTIONS.map(
+<div class="quiz-choices" role="group" aria-label="${t('quiz.guess')}">${DIRECTIONS.map(
     (d) => html`<button class="xxd-btn" data-variant="outline" type="button" data-choice="${d}">${icon(DIRECTION_ICON[d], 14)}${t(`direction.${d}` as const)}</button>`,
   )}</div>
 <details class="quiz-reveal"><summary class="xxd-link">${t('quiz.reveal')}</summary>
@@ -253,15 +348,6 @@ function quiz(ctx: Ctx, studies: readonly Study[], round: number): Html {
 </div>`;
 }
 
-function topicCard(ctx: Ctx, topic: TopicId): Html {
-  const { t } = ctx;
-  return html`<a class="xxd-card topic-card" href="${link(ctx, { kind: 'topic', topic })}">${icon(TOPIC_ICON[topic], 20)}
-<h3 class="topic-card__name">${t(`topic.${topic}` as const)}</h3>
-<p class="topic-card__question">${t(`topic.${topic}.question` as const)}</p>
-<span class="topic-card__count">${t.studies(ctx.up.studies.filter((s) => s.topic === topic).length)}</span>
-</a>`;
-}
-
 type Crumb = { label: string; page: IndexablePage };
 
 type TrailPage = Extract<Page, { kind: 'topic' | 'study' }>;
@@ -278,9 +364,6 @@ function trail(ctx: Ctx, page: TrailPage): Crumb[] {
       return [home, topic(page.study.topic), { label: page.study.explain[ctx.locale.code].question, page }];
   }
 }
-
-const topicSection = (ctx: Ctx) =>
-  section('topics', ctx.t('home.topics.title'), html`<ul class="topic-grid">${TOPICS.map((topic) => html`<li>${topicCard(ctx, topic)}</li>`)}</ul>`);
 
 // The visible trail leaves out the page the reader is on.
 function crumbs(ctx: Ctx, page: TrailPage): Html {
@@ -348,54 +431,34 @@ function glossary(ctx: Ctx, keep: (term: string) => boolean): Html {
 function home(ctx: Ctx): Content {
   const { t, up } = ctx;
   const total = up.studies.length;
-  const helps = strongEvidence(up.studies, HOME_LISTS.helps);
-  const noHelp = strongEvidence(up.studies, HOME_LISTS['no-help']);
-  const myths = up.studies.filter(isMyth);
-  const count = (v: VerdictId) => myths.filter((s) => s.verdict === v).length;
-  const teaser = MYTH_VERDICTS.flatMap((v) => sortByGrade(myths.filter((s) => s.verdict === v))).slice(0, HOME_MYTHS);
-  const mythsPage = link(ctx, { kind: 'myths' });
-  const quizPage = link(ctx, { kind: 'quiz' });
-  const illness = html`<a class="xxd-link" href="${link(ctx, { kind: 'topic', topic: 'illness' })}">${t('topic.illness')}</a>`;
-  const upstream = html`<a class="xxd-link" href="${up.source.repository}">HowToLiveLonger</a>`;
-  const opening = html`<form class="hero-search" role="search" action="${link(ctx, { kind: 'studies' })}" method="get">
-<label class="xxd-label" for="home-q">${t('home.search.label')}</label>
-<div class="hero-search__row"><div class="xxd-input-wrap"><i data-xxd-icon="Search" data-size="16"></i><input class="xxd-input" id="home-q" name="q" type="search" autocomplete="off" placeholder="${t('studies.search.placeholder')}"></div><button class="xxd-btn" data-variant="primary" type="submit">${t('home.search.submit')}</button></div>
-</form>
-<ul class="topic-chips" aria-label="${t('home.topics.title')}">${TOPICS.map(
-    (topic) => html`<li><a class="xxd-btn" data-variant="outline" data-size="sm" href="${link(ctx, { kind: 'topic', topic })}">${icon(TOPIC_ICON[topic], 14)}${t(`topic.${topic}` as const)}</a></li>`,
-  )}</ul>
-<p class="hero-quiz"><a class="xxd-link" href="${quizPage}">${icon('Sparkle', 14)}${t('quiz.cta')}</a></p>`;
   return {
     title: t('site.tagline', { count: total }),
     description: t('site.description', { count: total }),
-    body: html`<header class="hero">
+    body: html`<header class="wall-head">
 <p class="eyebrow">${t('home.eyebrow')}</p>
-<h1 class="page-title hero__title">${t('home.title')}</h1>
-<p class="hero__lead">${t('home.lead', { count: total })}</p>
-${opening}
+<h1 class="page-title wall-head__title">${t('home.title')}</h1>
+<p class="wall-head__lead">${t('home.lead', { count: total })}</p>
+<p class="wall-head__links"><a class="xxd-link" href="${link(ctx, { kind: 'quiz' })}">${icon('Sparkle', 14)}${t('quiz.cta')}</a></p>
 </header>
-${section('helps', t('home.helps.title'), html`<p class="section__intro">${t.html('home.helps.intro', { count: helps.length, illness })}</p>${pagedCards(ctx, helps, 3)}`)}
-${section('no-help', t('home.nohelp.title'), html`<p class="section__intro">${t('home.nohelp.intro', { count: noHelp.length })}</p>${pagedCards(ctx, noHelp, 3)}`)}
-${section(
-  'myths',
-  t('home.myths.title'),
-  html`<p class="section__intro">${t('home.myths.intro', { corrected: count('corrected'), partly: count('partly'), nodirect: count('no-direct') })}</p>
-${mythCards(ctx, teaser, 3)}
-<p class="more"><a class="xxd-link" href="${mythsPage}">${t('home.myths.more', { count: myths.length })}</a></p>`,
-)}
-${section(
-  'read',
-  t('home.read.title'),
-  html`<div class="read-grid">
-<div class="read-card"><h3 class="read-card__title">${t('home.read.strength.title')}</h3><p class="read-card__text">${t('home.read.grades')}</p>
-<ul class="levels">${GRADES.map((g) => html`<li>${strength(ctx, g)}<span class="levels__desc">${t(`strength.${g}.desc` as const)}</span></li>`)}</ul></div>
-<div class="read-card"><h3 class="read-card__title">${t('home.read.observe.title')}</h3><p class="read-card__text">${t('home.read.association')}</p></div>
-<div class="read-card"><h3 class="read-card__title">${t('home.read.add.title')}</h3><p class="read-card__text">${t('home.read.additive')}</p></div>
-</div>
-<p class="section__note">${t.html('home.read.source', { upstream })}</p>
-<p class="more"><a class="xxd-link" href="${link(ctx, { kind: 'about' })}">${t('home.read.more')}</a></p>`,
-)}`,
+${wall(ctx, homeTiles(up.studies), { topics: true })}`,
   };
+}
+
+// How the topic's studies came out: one count per direction and a bar of the same split, the strongest study, and the
+// topic's popular claims on the myths wall.
+function topicOverview(ctx: Ctx, topic: TopicId, studies: readonly Study[]): Html {
+  const { t } = ctx;
+  const split = DIRECTIONS.map((d) => [d, studies.filter((s) => s.direction === d).length] as const).filter(([, n]) => n);
+  const strongest = sortByGrade(studies)[0];
+  const myths = studies.filter(isMyth).length;
+  return section(
+    'overview',
+    t('topic.overview.title'),
+    html`<p class="overview__split">${split.map(([d, n]) => html`<span class="overview__item">${directionChip(ctx, d)}<span class="overview__n">${n}</span></span>`)}</p>
+<p class="overview__bar" aria-hidden="true">${split.map(([d, n]) => html`<span class="overview__seg" data-direction="${d}" style="flex-grow: ${n}"></span>`)}</p>
+${strongest ? html`<p class="overview__line"><span class="kicker">${t('topic.overview.strongest')}</span><a class="xxd-link" href="${link(ctx, { kind: 'study', study: strongest })}">${strongest.explain[ctx.locale.code].question}</a> ${strength(ctx, strongest.grade)}</p>` : null}
+${myths ? html`<p class="overview__line"><a class="xxd-link" href="${link(ctx, { kind: 'myths' })}?topic=${topic}">${t('topic.overview.myths', { count: myths })}${icon('ArrowRight', 14)}</a></p>` : null}`,
+  );
 }
 
 function topicPage(ctx: Ctx, topic: TopicId): Content {
@@ -412,16 +475,8 @@ function topicPage(ctx: Ctx, topic: TopicId): Content {
       icon: TOPIC_ICON[topic],
       lead: question,
     })}
-${DIRECTIONS.map((d) => {
-  const group = sortByGrade(studies.filter((s) => s.direction === d));
-  return group.length
-    ? section(
-        `direction-${d}`,
-        `${t(`direction.${d}` as const)} · ${group.length}`,
-        html`<p class="section__intro">${t(`direction.${d}.desc` as const)}</p>${studyCards(ctx, group, 3)}`,
-      )
-    : null;
-})}`,
+${topicOverview(ctx, topic, studies)}
+${wall(ctx, studyTiles(sortByGrade(studies)), { topics: false })}`,
   };
 }
 
@@ -430,26 +485,17 @@ ${DIRECTIONS.map((d) => {
 // lie the same distance from "no difference" and every study shares one axis.
 const effectAt = (ratio: number) => `${(Math.min(Math.max(Math.log2(ratio), -2), 2) + 2) * 25}%`;
 
-// The ratio as a reader says it ("about 15% lower risk"), with its interval, drawn as a dot on a bar.
-// Weak evidence (grade D) gets no chart: a crisp picture would lend it a precision it does not have.
 function effectSection(ctx: Ctx, s: Study): Html | null {
-  const fx = s.effect;
-  if (!fx || s.grade === 'D') return null;
+  const fx = effectSay(ctx, s);
+  if (!fx) return null;
   const { t } = ctx;
   const tx = s.text[ctx.locale.code];
-  const pct = (x: number) => Math.round(Math.abs(1 - x) * 100);
-  const say =
-    fx.high < 1
-      ? t('study.effect.lower', { pct: pct(fx.ratio), from: pct(fx.high), to: pct(fx.low) })
-      : fx.low > 1
-        ? t('study.effect.higher', { pct: pct(fx.ratio), from: pct(fx.low), to: pct(fx.high) })
-        : t('study.effect.unsure', { lower: pct(fx.low), higher: pct(fx.high) });
   return section(
     'effect',
     t('study.effect.title'),
     html`<p class="effect__compare"><span class="effect__label">${ctx.guide.fields.comparison}</span>${tx.comparison}</p>
-<p class="effect__say">${say}</p>
-<div class="effect-plot" aria-hidden="true" style="--lo: ${effectAt(fx.low)}; --hi: ${effectAt(fx.high)}; --at: ${effectAt(fx.ratio)}"><span class="effect-plot__range"></span><span class="effect-plot__dot"></span></div>
+<p class="effect__say">${fx.say}</p>
+${effectPlot(fx.style)}
 <p class="effect-plot__axis" aria-hidden="true"><span>${t('study.effect.axis.lower')}</span><span>${t('study.effect.axis.same')}</span><span>${t('study.effect.axis.higher')}</span></p>
 <p class="section__note">${t('study.effect.how')} ${tx.effect} · ${tx.ci}</p>`,
   );
@@ -463,9 +509,10 @@ function nextStudy(studies: readonly Study[], s: Study): Study {
 }
 
 // Adds the study to the reader's list, or takes it off. site.js shows it only when this browser can keep the list.
-function saveButton(ctx: Ctx, s: Study): Html {
+// The quick look has one button whose study id site.js sets each time it shows a study.
+function saveButton(ctx: Ctx, id: string): Html {
   const { t } = ctx;
-  return html`<p class="story__save" data-save-wrap hidden><button class="xxd-btn" data-variant="outline" data-size="sm" type="button" data-save="${s.id}" aria-pressed="false" aria-label="${t('saved.add')}" data-on="${t('saved.added')}" data-off="${t('saved.add')}" data-added="${t('saved.toast.added')}" data-open="${t('saved.toast.open')}" data-href="${link(ctx, { kind: 'saved' })}" data-removed="${t('saved.toast.removed')}" data-undo="${t('saved.toast.undo')}"><span class="save-off">${icon('BookmarkPlus', 14)}</span><span class="save-on">${icon('BookmarkCheck', 14)}</span><span data-save-label>${t('saved.add')}</span></button></p>`;
+  return html`<p class="story__save" data-save-wrap hidden><button class="xxd-btn" data-variant="outline" data-size="sm" type="button" data-save="${id}" aria-pressed="false" aria-label="${t('saved.add')}" data-on="${t('saved.added')}" data-off="${t('saved.add')}" data-added="${t('saved.toast.added')}" data-open="${t('saved.toast.open')}" data-href="${link(ctx, { kind: 'saved' })}" data-removed="${t('saved.toast.removed')}" data-undo="${t('saved.toast.undo')}"><span class="save-off">${icon('BookmarkPlus', 14)}</span><span class="save-on">${icon('BookmarkCheck', 14)}</span><span data-save-label>${t('saved.add')}</span></button></p>`;
 }
 
 function studyPage(ctx: Ctx, s: Study): Content {
@@ -507,22 +554,31 @@ function studyPage(ctx: Ctx, s: Study): Content {
   const terms = g.glossary.filter((entry) => termPattern(entry.term).test(shown));
   const next = nextStudy(up.studies, s);
   const related = sortByGrade(up.studies.filter((r) => r.topic === s.topic && r !== s && r !== next)).slice(0, RELATED);
+  // The sections below the quick part, in page order, for the "on this page" links.
+  const deep: [string, string][] = [
+    ...(myth ? [['claim', t('study.claim.title')] as [string, string]] : []),
+    ['evidence', t('study.evidence.title')],
+    ['sources', t('study.sources.title')],
+    ['raw', t('study.raw.title')],
+  ];
 
   return {
     title: e.question,
     description: e.answer,
     body: html`<article class="story">
-<header class="story__head">
-${crumbs(ctx, { kind: 'study', study: s })}
+<div class="story__top">${crumbs(ctx, { kind: 'study', study: s })}${saveButton(ctx, s.id)}</div>
+<div class="quick" data-peek>
 <p class="eyebrow">${icon(TOPIC_ICON[s.topic], 14)}${topicName}</p>
 <h1 class="page-title">${e.question}</h1>
 <p class="story__answer">${e.answer}</p>
 <p class="story__facts">${directionChip(ctx, s.direction)}${strength(ctx, s.grade)}${kindLabel(ctx, s.kind)}</p>
-${saveButton(ctx, s)}
-</header>
 <section class="xxd-layer takeaway" aria-labelledby="todo"><h2 class="xxd-layer__secondary" id="todo">${t('study.takeaway')}</h2><p class="xxd-layer__primary">${tx.takeaway}</p></section>
 ${section('why', t('study.why.title'), e.why.map((p) => html`<p class="prose-text">${p}</p>`))}
 ${effectSection(ctx, s)}
+${section('caution', t('study.caution.title'), html`<p class="prose-text">${e.caution}</p>`)}
+</div>
+<nav class="deep" aria-labelledby="deep"><h2 class="deep__title" id="deep">${t('study.deep.title')}</h2><p class="deep__intro">${t('study.deep.intro')}</p>
+<p class="deep__links">${deep.map(([id, label]) => html`<a class="xxd-chip" data-size="md" href="#${id}">${label}</a>`)}</p></nav>
 ${myth
   ? section(
       'claim',
@@ -531,7 +587,6 @@ ${myth
 <p class="verdict">${verdictChip(ctx, s.verdict)}<span>${t(`verdict.${s.verdict}.desc` as const)}</span></p>`,
     )
   : null}
-${section('caution', t('study.caution.title'), html`<p class="prose-text">${e.caution}</p>`)}
 ${section(
   'evidence',
   t('study.evidence.title'),
@@ -546,8 +601,8 @@ ${section(
   )}</ol>
 <p class="section__note">${t.html('study.dates', { data: date(dataDate(up)), explain: date(ctx.explainedAt) })}</p>`,
 )}
-<details class="xxd-collapse raw">
-<summary><h2 class="raw__title" id="raw">${t('study.raw.title')}</h2></summary>
+<details class="xxd-collapse raw" id="raw">
+<summary><h2 class="raw__title">${t('study.raw.title')}</h2></summary>
 <div class="raw__body">
 <p class="raw__intro">${t('study.raw.intro')}</p>
 <h3 class="raw__heading">${tx.title}</h3>
@@ -577,28 +632,23 @@ ${related.length
   ? section(
       'related',
       t('study.related.title'),
-      html`${studyCards(ctx, related, 3)}<p class="more"><a class="xxd-link" href="${link(ctx, topicRef)}">${t('study.back', { topic: topicName })}</a></p>`,
+      html`<ul class="wall" data-wall>${related.map((r) => tile(ctx, { kind: 'study', study: r }, 3))}</ul>${PACK_NOW}<p class="more"><a class="xxd-link" href="${link(ctx, topicRef)}">${t('study.back', { topic: topicName })}</a></p>${peekDialog(ctx)}`,
     )
   : null}`,
   };
 }
 
+// Popular claims, the ones that came out wrong first, strongest evidence first within each verdict.
 function mythsPage(ctx: Ctx): Content {
   const { t, up } = ctx;
   const myths = up.studies.filter(isMyth);
+  const order = MYTH_VERDICTS.flatMap((v) => sortByGrade(myths.filter((s) => s.verdict === v)));
   return {
     title: t('myths.title'),
     description: t('myths.intro', { count: myths.length }),
     body: html`${pageHeader(ctx, t('myths.title'), [t('myths.intro', { count: myths.length })])}
-<p class="more"><a class="xxd-link" href="${link(ctx, { kind: 'quiz' })}">${icon('Sparkle', 14)}${t('quiz.cta')}</a></p>
-${MYTH_VERDICTS.map((v) => {
-  const group = sortByGrade(myths.filter((s) => s.verdict === v));
-  return section(
-    `verdict-${v}`,
-    `${t(`verdict.${v}` as const)} · ${group.length}`,
-    html`<p class="section__intro">${t(`verdict.${v}.desc` as const)}</p>${mythCards(ctx, group, 3)}`,
-  );
-})}`,
+<p class="wall-head__links"><a class="xxd-link" href="${link(ctx, { kind: 'quiz' })}">${icon('Sparkle', 14)}${t('quiz.cta')}</a></p>
+${wall(ctx, order.map((study) => ({ kind: 'myth', study })), { topics: true })}`,
   };
 }
 
@@ -631,50 +681,40 @@ function savedPage(ctx: Ctx): Content {
 <p class="saved-summary" data-saved-summary hidden><span class="saved-summary__label">${t('saved.summary')}</span>${DIRECTIONS.map(
       (d) => html`<span class="saved-summary__item" data-summary="${d}" hidden>${directionChip(ctx, d)}<span class="saved-summary__n" data-n></span></span>`,
     )}</p>
-<ul class="card-grid saved-list" data-saved-list>${byTopicThenGrade(up.studies).map(
-      (s) => html`<li data-id="${s.id}" data-direction="${s.direction}" hidden>${studyCard(ctx, s, 2)}<p class="saved-list__actions"><button class="xxd-btn" data-variant="ghost" data-size="sm" type="button" data-unsave>${icon('BookmarkX', 14)}${t('saved.remove')}</button></p></li>`,
+<ul class="wall saved-list" data-wall data-saved-list>${byTopicThenGrade(up.studies).map(
+      (s) => html`<li data-id="${s.id}" data-direction="${s.direction}" data-href="${link(ctx, { kind: 'study', study: s })}" hidden>${tileBody(ctx, { kind: 'study', study: s }, 2)}<p class="saved-list__actions"><button class="xxd-btn" data-variant="ghost" data-size="sm" type="button" data-unsave>${icon('BookmarkX', 14)}${t('saved.remove')}</button></p></li>`,
     )}</ul>
-<div class="xxd-empty" data-saved-empty tabindex="-1" hidden><i data-xxd-icon="Bookmark"></i><p class="xxd-empty__text">${t('saved.empty')}</p><p class="more"><a class="xxd-link" href="${link(ctx, { kind: 'studies' })}">${t('nav.studies')}</a></p></div>
+<div class="xxd-empty" data-saved-empty tabindex="-1" hidden><i data-xxd-icon="Bookmark"></i><p class="xxd-empty__text">${t('saved.empty')}</p><p class="more"><a class="xxd-link" href="${link(ctx, { kind: 'home' })}">${t('nav.home')}</a></p></div>
 <p class="saved-actions" data-saved-share-wrap hidden><button class="xxd-btn" data-variant="outline" type="button" data-saved-share>${icon('Link', 14)}${t('saved.share')}</button></p>
-</div>`,
+</div>
+${peekDialog(ctx)}`,
   };
 }
 
 function studiesPage(ctx: Ctx): Content {
   const { t, up } = ctx;
   const total = up.studies.length;
-  const options = (all: string, values: [string, string][]) =>
-    html`<option value="">${all}</option>${values.map(([value, label]) => html`<option value="${value}">${label}</option>`)}`;
-  const search = (s: Study) => {
-    const tx = s.text[ctx.locale.code];
-    const e = s.explain[ctx.locale.code];
-    return [e.question, e.answer, tx.title, tx.factor, tx.summary, tx.takeaway, t(`topic.${s.topic}` as const), t(`direction.${s.direction}` as const)].join(' ');
-  };
   return {
     title: t('studies.title'),
     description: t('studies.intro', { count: t.studies(total) }),
     body: html`${pageHeader(ctx, t('studies.title'), [t('studies.intro', { count: t.studies(total) })])}
-<form class="filters" id="filter" role="search" data-filter hidden>
-<div class="xxd-field filters__search"><label class="xxd-label" for="filter-q">${t('studies.search.label')}</label><div class="xxd-input-wrap"><i data-xxd-icon="Search" data-size="16"></i><input class="xxd-input" id="filter-q" name="q" type="search" autocomplete="off" placeholder="${t('studies.search.placeholder')}"></div></div>
-<div class="xxd-field"><label class="xxd-label" for="filter-topic">${t('studies.topic.label')}</label><label class="xxd-select"><select id="filter-topic" name="topic">${options(
-      t('studies.topic.all'),
-      TOPICS.map((topic) => [topic, t(`topic.${topic}` as const)]),
-    )}</select></label></div>
-<div class="xxd-field"><label class="xxd-label" for="filter-grade">${t('studies.grade.label')}</label><label class="xxd-select"><select id="filter-grade" name="grade">${options(
-      t('studies.grade.all'),
-      GRADES.map((g) => [g, t(`strength.${g}` as const)]),
-    )}</select></label></div>
-<div class="xxd-field"><label class="xxd-label" for="filter-direction">${t('studies.direction.label')}</label><label class="xxd-select"><select id="filter-direction" name="direction">${options(
-      t('studies.direction.all'),
-      DIRECTIONS.map((d) => [d, t(`direction.${d}` as const)]),
-    )}</select></label></div>
-</form>
-<p class="filter-count"><span aria-live="polite" data-filter-count="${t('studies.shown', { shown: '{shown}', total: '{total}' })}">${t('studies.shown', { shown: total, total })}</span><button class="xxd-link" type="reset" form="filter" data-filter-reset hidden>${t('studies.reset')}</button></p>
-<ul class="card-grid" data-filter-list>${byTopicThenGrade(up.studies).map(
-      (s) => html`<li data-topic="${s.topic}" data-grade="${s.grade}" data-direction="${s.direction}" data-search="${search(s)}">${studyCard(ctx, s, 2)}</li>`,
-    )}</ul>
-<div class="xxd-empty" data-filter-empty hidden data-loosen="${t('studies.loosen', { value: '{value}', count: '{count}' })}" data-one="${t('count.studies.one', { count: '{count}' })}" data-other="${t('count.studies.other', { count: '{count}' })}"><i data-xxd-icon="SearchX"></i><p class="xxd-empty__title">${t('studies.empty.title')}</p><p class="xxd-empty__text">${t('studies.empty.text')}</p><p class="loosen" data-filter-loosen></p></div>`,
+${wall(ctx, studyTiles(byTopicThenGrade(up.studies)), { topics: true })}`,
   };
+}
+
+// How to read the studies: the strength bars, association against cause, and why the numbers do not add up.
+function readSection(ctx: Ctx): Html {
+  const { t } = ctx;
+  return section(
+    'read',
+    t('home.read.title'),
+    html`<div class="read-grid">
+<div class="read-card"><h3 class="read-card__title">${t('home.read.strength.title')}</h3><p class="read-card__text">${t('home.read.grades')}</p>
+<ul class="levels">${GRADES.map((g) => html`<li>${strength(ctx, g)}<span class="levels__desc">${t(`strength.${g}.desc` as const)}</span></li>`)}</ul></div>
+<div class="read-card"><h3 class="read-card__title">${t('home.read.observe.title')}</h3><p class="read-card__text">${t('home.read.association')}</p></div>
+<div class="read-card"><h3 class="read-card__title">${t('home.read.add.title')}</h3><p class="read-card__text">${t('home.read.additive')}</p></div>
+</div>`,
+  );
 }
 
 function aboutPage(ctx: Ctx): Content {
@@ -705,6 +745,7 @@ ${section(
     ]),
   ),
 )}
+${readSection(ctx)}
 ${section('disclaimer', t('about.disclaimer.title'), html`<p class="prose-text">${t('about.disclaimer.text')}</p>`)}
 ${section(
   'source',
@@ -726,9 +767,17 @@ function notFoundPage(ctx: Ctx): Content {
     title: t('notfound.title'),
     description: t('notfound.text'),
     body: html`${pageHeader(ctx, t('notfound.title'), [t('notfound.text')])}
-<p class="more">${go({ kind: 'home' }, 'breadcrumb.home')} · ${go({ kind: 'myths' }, 'nav.myths')} · ${go({ kind: 'studies' }, 'nav.studies')}</p>
-${topicSection(ctx)}`,
+<p class="more">${go({ kind: 'home' }, 'nav.home')} · ${go({ kind: 'myths' }, 'nav.myths')} · ${go({ kind: 'studies' }, 'nav.studies')}</p>
+${section('topics', t('home.topics.title'), topicLinks(ctx))}`,
   };
+}
+
+// Every topic as a chip that links to its page, with its count.
+function topicLinks(ctx: Ctx): Html {
+  return html`<p class="topic-links">${TOPICS.map(
+    (topic) =>
+      html`<a class="xxd-chip" data-size="lg" href="${link(ctx, { kind: 'topic', topic })}">${icon(TOPIC_ICON[topic], 14)}${ctx.t(`topic.${topic}` as const)}<span class="chip-n">${ctx.up.studies.filter((s) => s.topic === topic).length}</span></a>`,
+  )}</p>`;
 }
 
 function content(ctx: Ctx, page: Page): Content {
@@ -754,12 +803,15 @@ function content(ctx: Ctx, page: Page): Content {
   }
 }
 
-const NAV: [IndexablePage, UiKey][] = [
-  [{ kind: 'quiz' }, 'nav.quiz'],
-  [{ kind: 'myths' }, 'nav.myths'],
-  [{ kind: 'studies' }, 'nav.studies'],
-  [{ kind: 'about' }, 'nav.about'],
+// The main sections, in the order the side rail lists them. The phone tab bar shows the first four.
+const NAV: [IndexablePage, UiKey, string][] = [
+  [{ kind: 'home' }, 'nav.home', 'Compass'],
+  [{ kind: 'studies' }, 'nav.studies', 'LayoutGrid'],
+  [{ kind: 'myths' }, 'nav.myths', 'Quote'],
+  [{ kind: 'quiz' }, 'nav.quiz', 'Sparkle'],
+  [{ kind: 'about' }, 'nav.about', 'Info'],
 ];
+const TABS = 4;
 
 const WEBSITE_ID = `${ROOT_URL}#website`;
 // Named in Chinese, the language the site was written in. The same node sits on the root and every home page.
@@ -833,19 +885,33 @@ function indexMeta(index: Index, title: string, description: string): Html {
 ${alternates(index.page).map((a) => html`<link rel="alternate" hreflang="${a.hreflang}" href="${a.href}">\n`)}${og}${index.graph.length ? html`\n${jsonLd(index.graph)}` : null}`;
 }
 
+// Asset URLs carry a hash of the file's bytes, so a browser may keep each version for a year (see dist/_headers) and
+// a changed file always arrives under a new URL.
+const versioned = (path: string, file: string) => `${path}?v=${createHash('sha256').update(readFileSync(file)).digest('hex').slice(0, 10)}`;
+const ASSET = {
+  boot: versioned('vendor/xxd/boot.js', 'vendor/xxd/boot.js'),
+  kitCss: versioned('vendor/xxd/xxd.css', 'vendor/xxd/xxd.css'),
+  icons: versioned('vendor/xxd/icons.js', 'vendor/xxd/icons.js'),
+  kitJs: versioned('vendor/xxd/xxd.js', 'vendor/xxd/xxd.js'),
+  css: versioned('assets/site.css', 'src/assets/site.css'),
+  js: versioned('assets/site.js', 'src/assets/site.js'),
+};
+
 function head(base: string, title: string, description: string, index: Index | null): Html {
   return html`<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>${title}</title>
 <meta name="description" content="${description}">
 ${index ? indexMeta(index, title, description) : html`<meta name="robots" content="noindex">`}
 <meta name="color-scheme" content="light dark">
-<script src="${base}vendor/xxd/boot.js" data-key="${APPEARANCE_KEY}" data-default-theme="system"></script>
-<link rel="stylesheet" href="${base}vendor/xxd/xxd.css">
-<link rel="stylesheet" href="${base}assets/site.css">
-<script defer src="${base}vendor/xxd/icons.js"></script>
-<script defer src="${base}vendor/xxd/xxd.js"></script>
-<script defer src="${base}assets/site.js"></script>`;
+<script>${raw(PACK_SCRIPT)}</script>
+<script src="${base}${ASSET.boot}" data-key="${APPEARANCE_KEY}" data-default-theme="system"></script>
+<link rel="stylesheet" href="${base}${ASSET.kitCss}">
+<link rel="stylesheet" href="${base}${ASSET.css}">
+<noscript><style>.dock,.dock-topics,.filter-count{display:none}</style></noscript>
+<script defer src="${base}${ASSET.icons}"></script>
+<script defer src="${base}${ASSET.kitJs}"></script>
+<script defer src="${base}${ASSET.js}"></script>`;
 }
 
 export function renderPage(site: Site, { locale, t }: Lang, page: Page): string {
@@ -861,16 +927,13 @@ export function renderPage(site: Site, { locale, t }: Lang, page: Page): string 
 <head>
 ${head(base, title, c.description, indexed && { url: pageUrl(locale.code, indexed), page: indexed, locale, siteName: t('site.name'), graph: structuredData(ctx, site, indexed) })}
 </head>
-<body class="xxd-page" data-saved-key="${SAVED_KEY}">
+<body class="xxd-page site" data-saved-key="${SAVED_KEY}">
 <a class="xxd-sr-only-focusable" href="#main">${t('skip')}</a>
-<header class="site-header"><div class="site-header__inner">
+<div class="site-side">
+<div class="site-top">
 <a class="site-brand" href="${link(ctx, { kind: 'home' })}"${attr('aria-current', page.kind === 'home' ? 'page' : null)}><span class="site-brand__name">${t('site.name')}</span><span class="site-brand__tagline">${t('site.tagline', { count: up.studies.length })}</span></a>
-<nav class="site-nav" aria-label="${t('nav.label')}">${NAV.map(([p, key]) => {
-    const current = p.kind === page.kind;
-    return html`<a class="xxd-link" data-variant="${current ? 'current' : 'plain'}" href="${link(ctx, p)}"${attr('aria-current', current ? 'page' : null)}>${t(key)}</a>`;
-  })}</nav>
 <div class="site-tools">
-<a class="xxd-btn site-saved" data-size="sm" data-variant="ghost" href="${link(ctx, { kind: 'saved' })}" hidden data-saved-link aria-label="${t('saved.title')}" data-label="${t('saved.link', { count: '{count}' })}" data-tooltip="${t('saved.title')}"${attr('aria-current', page.kind === 'saved' ? 'page' : null)}><i data-xxd-icon="Bookmark" data-size="16"></i><span class="site-saved__count" data-saved-badge hidden></span></a>
+<a class="xxd-btn site-saved" data-size="sm" data-variant="ghost" data-icon-only href="${link(ctx, { kind: 'saved' })}" data-saved-link aria-label="${t('saved.title')}" data-label="${t('saved.link', { count: '{count}' })}" data-tooltip="${t('saved.title')}"${attr('aria-current', page.kind === 'saved' ? 'page' : null)}><i data-xxd-icon="Bookmark" data-size="16"></i><span class="site-saved__count" data-saved-badge hidden></span></a>
 <nav class="site-lang" aria-label="${t('lang.label')}">
 <details class="site-lang__details">
 <summary class="xxd-btn site-lang__trigger" data-size="sm" data-variant="ghost"><i data-xxd-icon="Languages" data-size="16"></i><span>${locale.label}</span><span class="site-lang__caret" aria-hidden="true"></span></summary>
@@ -880,10 +943,21 @@ ${head(base, title, c.description, indexed && { url: pageUrl(locale.code, indexe
   )}</div>
 </details>
 </nav>
-<button class="xxd-btn xxd-appearance-btn" data-size="sm" data-variant="ghost" data-icon-only type="button" hidden data-xxd-popover="appearance-pop" aria-label="${t('appearance')}" data-tooltip="${t('appearance')}"><i class="xxd-appearance-btn__sun" data-xxd-icon="Sun" data-size="16"></i><i class="xxd-appearance-btn__moon" data-xxd-icon="Moon" data-size="16"></i></button>
+<button class="xxd-btn xxd-appearance-btn" data-size="sm" data-variant="ghost" data-icon-only type="button" data-pending data-xxd-popover="appearance-pop" aria-label="${t('appearance')}" data-tooltip="${t('appearance')}"><i class="xxd-appearance-btn__sun" data-xxd-icon="Sun" data-size="16"></i><i class="xxd-appearance-btn__moon" data-xxd-icon="Moon" data-size="16"></i></button>
 <div class="xxd-popover xxd-appearance-pop" id="appearance-pop" popover data-placement="bottom-end"></div>
 </div>
-</div></header>
+</div>
+<nav class="site-rail" aria-label="${t('nav.label')}">
+<ul class="site-rail__list">${NAV.map(([p, key, ic]) => html`<li><a class="site-rail__item" href="${link(ctx, p)}"${attr('aria-current', p.kind === page.kind ? 'page' : null)}>${icon(ic, 20)}<span>${t(key)}</span></a></li>`)}</ul>
+<p class="site-rail__label" id="rail-topics">${t('nav.topics')}</p>
+<ul class="site-rail__list" aria-labelledby="rail-topics">${TOPICS.map((topic) => {
+    const here = page.kind === 'topic' && page.topic === topic;
+    const within = page.kind === 'study' && page.study.topic === topic;
+    return html`<li><a class="site-rail__item"${attr('data-within', within ? '' : null)} href="${link(ctx, { kind: 'topic', topic })}"${attr('aria-current', here ? 'page' : null)}>${icon(TOPIC_ICON[topic], 20)}<span>${t(`topic.${topic}` as const)}</span><span class="site-rail__n">${up.studies.filter((s) => s.topic === topic).length}</span></a></li>`;
+  })}</ul>
+</nav>
+</div>
+<div class="site-body">
 <main id="main" class="site-main" tabindex="-1">
 ${c.body}
 </main>
@@ -892,6 +966,10 @@ ${c.body}
 <p>${t.html('footer.source', { upstream: html`<a class="xxd-link" href="${commitUrl(up)}">geekan/HowToLiveLonger</a>` })}</p>
 <p><a class="xxd-link" href="${link(ctx, { kind: 'about' })}">${t('footer.about')}</a> · <a class="xxd-link" href="${SOURCE_REPO}">${t('footer.code')}</a></p>
 </div></footer>
+</div>
+<nav class="site-tabs" aria-label="${t('nav.label')}">${NAV.slice(0, TABS).map(
+    ([p, key, ic]) => html`<a class="site-tabs__item" href="${link(ctx, p)}"${attr('aria-current', p.kind === page.kind ? 'page' : null)}>${icon(ic, 20)}<span>${t(key)}</span></a>`,
+  )}</nav>
 </body>
 </html>
 `;

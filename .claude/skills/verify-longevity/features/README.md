@@ -38,13 +38,16 @@ Each feature file starts with an H1 title and one paragraph describing the reade
 
 ## Features
 
-- [Browse by topic](./browse.md) covers home → topic → study and the breadcrumb back.
+- [Browse the site](./browse.md) covers the side rail and tab bar, home → topic (with its overview) → study and the breadcrumb back.
+- [The card wall](./wall.md) covers the masonry packing, DOM order, guess cards and the no-JS grid.
+- [Quick look](./peek.md) covers opening a study over the wall, its URL and history, stepping, prefetch, saving and closing.
+- [Speed and stability](./perf.md) covers layout shift, packing, quick-look time and DOM size against their budgets.
 - [Read a study](./study-page.md) covers the storyline, dates, sources, the raw-data fold and structured data.
 - [See how big the difference is](./effect.md) covers the effect chart on study pages: the plain sentence, the dot and its interval, the mirrored axis in Arabic, and which studies get no chart.
-- [Check a popular claim](./myths.md) covers the myths page cards, their verdict groups and the link to the full original claim.
+- [Check a popular claim](./myths.md) covers the myths wall, a topic's claims and the link to the full original claim.
 - [Guess what the research found](./quiz.md) covers the quiz page round, the answer reveal, the score card and the no-script list.
 - [Keep my list](./saved.md) covers saving from a study page, the header count, the list page with remove and undo, shared links, other languages, the empty state and no-JS.
-- [Find studies](./study-list.md) covers search, topic, grade and direction filters, the empty state, reset, shareable URLs and no-JS.
+- [Find studies](./study-list.md) covers search, chips with counts, the grade menu, the `/` and Esc keys, the empty state, reset, shareable URLs and no-JS.
 - [Switch language](./languages.md) covers the language menu, right-to-left Arabic and the root page's language redirect.
 - [Choose appearance](./appearance.md) covers the theme popover and its persistence across pages.
 - [Missing pages and crawler files](./not-found-and-crawlers.md) covers the 404 pages, the trailing-slash redirect, robots.txt and sitemap.xml.

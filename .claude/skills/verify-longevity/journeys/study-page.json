@@ -14,8 +14,8 @@
       "label": "storyline sections in place"
     },
     {
-      "expect": "[...document.querySelectorAll('#todo, #why, #claim, #caution, #evidence, #sources')].map(e => e.id).join() === 'todo,why,claim,caution,evidence,sources'",
-      "label": "storyline in reading order"
+      "expect": "[...document.querySelectorAll('#todo, #why, #claim, #caution, #evidence, #sources')].map(e => e.id).join() === 'todo,why,caution,claim,evidence,sources'",
+      "label": "storyline in reading order: the quick part, then the detail"
     },
     {
       "read": "[...document.querySelectorAll('.section__note time')].map(t => t.getAttribute('datetime'))",

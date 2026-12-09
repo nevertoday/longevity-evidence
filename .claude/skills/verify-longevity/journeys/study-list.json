@@ -5,9 +5,6 @@
       "go": "/zh/studies/"
     },
     {
-      "waitFor": "!document.querySelector('#filter').hidden"
-    },
-    {
       "read": "document.querySelector('[data-filter-count]').innerText",
       "label": "count before filtering"
     },
@@ -16,8 +13,7 @@
       "label": "all 64 shown"
     },
     {
-      "choose": "#filter-topic",
-      "value": "drinking"
+      "click": "[data-set=topic][data-value=drinking]"
     },
     {
       "read": "document.querySelector('[data-filter-count]').innerText",
@@ -34,6 +30,24 @@
     {
       "expect": "!document.querySelector('[data-filter-reset]').hidden",
       "label": "reset offered"
+    },
+    {
+      "expect": "document.querySelector('[data-set=topic][data-value=drinking]').getAttribute('aria-pressed') === 'true'",
+      "label": "the chosen topic chip is pressed"
+    },
+    {
+      "expect": "document.querySelector('[data-set=direction][data-value=helps] [data-n]').textContent === String([...document.querySelector('[data-filter-list]').children].filter(c => c.dataset.topic === 'drinking' && c.dataset.direction === 'helps').length)",
+      "label": "each direction chip counts what it would show within drinking"
+    },
+    {
+      "click": "[data-set=topic][data-value=drinking]"
+    },
+    {
+      "expect": "document.querySelector('#filter').elements.topic.value === '' && location.search === ''",
+      "label": "pressing the chosen chip again goes back to all"
+    },
+    {
+      "click": "[data-set=topic][data-value=drinking]"
     },
     {
       "type": "#filter-q",
@@ -79,10 +93,7 @@
       "go": "/zh/studies/?topic=drinking&grade=B"
     },
     {
-      "waitFor": "!document.querySelector('#filter').hidden"
-    },
-    {
-      "expect": "document.querySelector('#filter-topic').value === 'drinking' && document.querySelector('#filter-grade').value === 'B'",
+      "expect": "document.querySelector('#filter').elements.topic.value === 'drinking' && document.querySelector('#filter-grade').value === 'B'",
       "label": "shared link restores filters"
     },
     {
@@ -96,6 +107,10 @@
     {
       "expect": "document.querySelectorAll('[data-filter-list] > *').length === 64",
       "label": "without JS all 64 cards are in the page"
+    },
+    {
+      "expect": "getComputedStyle(document.querySelector('.dock')).display === 'none' && getComputedStyle(document.querySelector('.filter-count')).display === 'none'",
+      "label": "without JS the filters are not offered"
     },
     {
       "shot": "nojs"
@@ -124,7 +139,7 @@
       "text": "去掉「证据很强」，有 3 项研究"
     },
     {
-      "expect": "document.querySelectorAll('[data-filter-list] > li:not([hidden])').length === 3 && document.querySelector('#filter-grade').value === '' && document.querySelector('#filter-topic').value === 'sleep' && location.search === '?topic=sleep'",
+      "expect": "document.querySelectorAll('[data-filter-list] > li:not([hidden])').length === 3 && document.querySelector('#filter-grade').value === '' && document.querySelector('#filter').elements.topic.value === 'sleep' && location.search === '?topic=sleep'",
       "label": "dropping the grade shows the 3 sleep studies"
     },
     {
@@ -138,6 +153,28 @@
     {
       "read": "[...document.querySelectorAll('[data-filter-loosen] button')].map(b => b.textContent)",
       "label": "loosen buttons in English"
+    },
+    {
+      "go": "/zh/studies/",
+      "width": 1440
+    },
+    {
+      "press": "Slash"
+    },
+    {
+      "expect": "document.activeElement === document.querySelector('#filter-q') && document.querySelector('#filter-q').value === ''",
+      "label": "/ jumps to the search box without typing a slash"
+    },
+    {
+      "type": "#filter-q",
+      "text": "咖啡"
+    },
+    {
+      "press": "Escape"
+    },
+    {
+      "expect": "document.querySelector('#filter-q').value === '' && location.search === '' && document.querySelector('[data-filter-count]').innerText.includes('64 / 64')",
+      "label": "Esc in the search box clears it and the wall comes back"
     }
   ]
 }
