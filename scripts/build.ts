@@ -1,6 +1,6 @@
 // Render every enabled locale into dist/. The old dist/ is replaced only after the new one is complete.
 import { execFileSync } from 'node:child_process';
-import { cpSync, mkdirSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { ENABLED_LOCALES, FALLBACK_LOCALE } from '../src/locales.ts';
@@ -49,6 +49,11 @@ write('robots.txt', robotsTxt());
 write('_headers', ['/assets/*', '/vendor/*'].map((path) => `${path}\n  Cache-Control: public, max-age=31536000, immutable\n`).join(''));
 for (const file of VENDOR_FILES) cpSync(join('vendor/xxd', file), join(TMP, 'vendor/xxd', file));
 cpSync('src/assets', join(TMP, 'assets'), { recursive: true });
+// The source keeps its comments for whoever edits it; readers download the rules without them. Only whole-line comments
+// and indentation go from site.js: none of its strings or template literals span lines, so nothing else can change.
+const lines = (text: string) => text.split('\n').map((l) => l.trim()).filter(Boolean).join('\n');
+write('assets/site.css', lines(readFileSync('src/assets/site.css', 'utf8').replace(/\/\*[\s\S]*?\*\//g, '')));
+write('assets/site.js', lines(readFileSync('src/assets/site.js', 'utf8').split('\n').filter((l) => !l.trim().startsWith('//')).join('\n')));
 
 rmSync(OUT, { recursive: true, force: true });
 renameSync(TMP, OUT);
