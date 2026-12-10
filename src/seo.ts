@@ -17,7 +17,8 @@ ${urls.map(entry).join('')}</urlset>
 `;
 }
 
-export type OpenGraph = { type: 'website' | 'article'; siteName: string; title: string; description: string; url: string; locale: Locale };
+// The share image is optional so a checkout without the generated images still builds; check.ts requires it to deploy.
+export type OpenGraph = { type: 'website' | 'article'; siteName: string; title: string; description: string; url: string; locale: Locale; image: string | null };
 
 export function openGraph(og: OpenGraph): Html {
   return html`<meta property="og:type" content="${og.type}">
@@ -26,7 +27,15 @@ export function openGraph(og: OpenGraph): Html {
 <meta property="og:description" content="${og.description}">
 <meta property="og:url" content="${og.url}">
 <meta property="og:locale" content="${og.locale.ogLocale}">
-${ENABLED_LOCALES.filter((l) => l.code !== og.locale.code).map((l) => html`<meta property="og:locale:alternate" content="${l.ogLocale}">\n`)}<meta name="twitter:card" content="summary">`;
+${ENABLED_LOCALES.filter((l) => l.code !== og.locale.code).map((l) => html`<meta property="og:locale:alternate" content="${l.ogLocale}">\n`)}${
+    og.image
+      ? html`<meta property="og:image" content="${og.image}">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="${og.title}">
+<meta name="twitter:card" content="summary_large_image">`
+      : html`<meta name="twitter:card" content="summary">`
+  }`;
 }
 
 export type JsonLd = Record<string, unknown>;

@@ -10,6 +10,7 @@ import { escape } from '../src/html.ts';
 import { ENABLED_LOCALES } from '../src/locales.ts';
 import { loadUpstream, MYTH_VERDICTS } from '../src/model.ts';
 import { outFile, UNINDEXED_PAGES } from '../src/pages.ts';
+import { SEARCH_ALIASES, SEARCH_PROBES } from '../src/search-terms.ts';
 import { SITE_ORIGIN } from '../src/site.ts';
 import { loadUi } from '../src/ui.ts';
 
@@ -327,6 +328,38 @@ const ownAssets = gz('assets/site.js') + gz('assets/site.css');
 if (ownAssets > 18_000) problems.push(`assets/site.js + site.css: ${ownAssets} bytes gzipped, budget 18000`);
 sizes.push(`site.js + site.css ${(ownAssets / 1000).toFixed(1)} kB (budget 18)`);
 
+// Share images: every indexable page names one, and the file is in dist/.
+let shareImages = 0;
+for (const file of pages) {
+  const text = readFileSync(join('dist', file), 'utf8');
+  if (!text.includes('<link rel="canonical"')) continue;
+  const src = /<meta property="og:image" content="([^"]+)">/.exec(text)?.[1];
+  if (!src) problems.push(`dist/${file}: no og:image (run npm run og)`);
+  else if (!existsSync(join('dist', new URL(src.replaceAll('&amp;', '&')).pathname))) problems.push(`dist/${file}: og:image ${src} is not in dist/`);
+  else shareImages++;
+}
+
+// Search: every alias names a study that exists, and every probe finds its study on the built home wall the way site.js
+// matches (each word a substring of the card's text plus its data-search, after NFKC and lower case).
+const studyIds = new Set(up.studies.map((s) => s.id));
+for (const [name, concept] of Object.entries(SEARCH_ALIASES))
+  for (const id of concept.studies) if (!studyIds.has(id)) problems.push(`src/search-terms.ts: concept "${name}" names unknown study ${id}`);
+const unescapeHtml = (text: string) => text.replace(/&(amp|lt|gt|quot|#39);/g, (m, e) => ({ amp: '&', lt: '<', gt: '>', quot: '"', '#39': "'" })[e as string] ?? m);
+const haystacks = new Map<string, Map<string, string>>();
+for (const { code } of ENABLED_LOCALES) {
+  const text = readFileSync(join('dist', code, 'index.html'), 'utf8');
+  const cards = new Map<string, string>();
+  for (const m of text.matchAll(/<li data-id="([^"]+)"[^>]*data-search="([^"]*)"[^>]*>([\s\S]*?)<\/li>(?=<li data-id|<\/ul>)/g))
+    cards.set(m[1] as string, unescapeHtml(`${(m[3] as string).replace(/<[^>]+>/g, ' ')} ${m[2]}`).normalize('NFKC').toLowerCase());
+  haystacks.set(code, cards);
+}
+for (const probe of SEARCH_PROBES) {
+  if (!studyIds.has(probe.expect)) problems.push(`src/search-terms.ts: probe "${probe.query}" expects unknown study ${probe.expect}`);
+  const words = probe.query.normalize('NFKC').toLowerCase().split(/\s+/).filter(Boolean);
+  const card = haystacks.get(probe.locale)?.get(probe.expect);
+  if (!card || !words.every((w) => card.includes(w))) problems.push(`search: "${probe.query}" on the ${probe.locale} home wall does not find ${probe.expect}`);
+}
+
 if (problems.length) {
   console.error(`check failed with ${problems.length} problems:\n  ${problems.join('\n  ')}`);
   process.exit(1);
@@ -340,6 +373,8 @@ console.log(`walls: ${wallCards} cards each carry their study's topic, grade and
 console.log(`quick look: every study page has one [data-peek] part with its <h1> and answer`);
 console.log(`nav: ${navPages} pages have the side rail (5 sections, 10 topics, one collapse button with both labels) and the 4-tab phone bar`);
 console.log(`size: ${sizes.join(', ')}`);
+console.log(`share: ${shareImages} indexable pages name a 1200×630 share image that is in dist/`);
+console.log(`search: ${SEARCH_PROBES.length} probe queries find their study on the built home walls; ${Object.keys(SEARCH_ALIASES).length} alias concepts name real studies`);
 console.log(`ui: src/ui/{${ENABLED_LOCALES.map((l) => l.code).join(',')}}.json have every key and placeholder of zh.json, and no value starts with TODO`);
 console.log(`pages: ${pages.length} HTML files, ${links} internal links and assets resolve`);
 console.log(`h1: every page has exactly one <h1>`);

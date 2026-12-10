@@ -17,7 +17,7 @@ npm run build    # 生成 dist/
 npm run check    # 检查内容完整、没有 TODO 占位、链接、lang、canonical、hreflang、sitemap 和结构化数据
 ```
 
-线上地址是 https://longevity.xiaoxiaodong.ai （Cloudflare Workers 静态资源，配置见 `wrangler.jsonc`）。`npm run deploy` 会构建、检查并上传。fork 后部署到别的域名时设置 `SITE_ORIGIN`，canonical、hreflang、sitemap 和结构化数据都会用到它：
+线上地址是 https://longevity.xiaoxiaodong.ai （Cloudflare Workers 静态资源，配置见 `wrangler.jsonc`）。`npm run deploy` 会先用本机的 Chrome 生成分享预览图（`npm run og`，只重画内容变了的卡片；图不进 git），再构建、检查并上传。没有预览图时 `npm run check` 会拦住部署。fork 后部署到别的域名时设置 `SITE_ORIGIN`，canonical、hreflang、sitemap 和结构化数据都会用到它：
 
 ```sh
 SITE_ORIGIN=https://你的域名 npm run build
