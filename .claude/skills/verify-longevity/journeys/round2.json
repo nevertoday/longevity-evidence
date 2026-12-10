@@ -1,0 +1,256 @@
+{
+  "name": "round2",
+  "steps": [
+    {
+      "go": "/zh/?topic=sleep&direction=harms&q=%E7%9D%A1",
+      "width": 1440
+    },
+    {
+      "click": ".site-lang__trigger"
+    },
+    {
+      "expect": "new URL(document.querySelector('.site-lang a[hreflang=\"en\"]').href).pathname === '/en/' && new URL(document.querySelector('.site-lang a[hreflang=\"en\"]').href).search === '?topic=sleep&direction=harms'",
+      "label": "the English link keeps topic and direction and drops the Chinese search words"
+    },
+    {
+      "click": ".site-lang a[hreflang=\"ja\"]",
+      "nav": true
+    },
+    {
+      "expect": "location.pathname === '/ja/' && location.search === '?topic=sleep&direction=harms' && localStorage.getItem('healthy-lang') === 'ja'",
+      "label": "switched to Japanese with the same filters, and the choice is remembered"
+    },
+    {
+      "waitFor": "document.querySelectorAll('[data-wall] > li:not([hidden])').length === 1"
+    },
+    {
+      "go": "/"
+    },
+    {
+      "waitFor": "location.pathname === '/ja/'"
+    },
+    {
+      "expect": "location.pathname === '/ja/'",
+      "label": "the root address goes to the language picked last"
+    },
+    {
+      "go": "/zh/",
+      "width": 1440
+    },
+    {
+      "click": "[data-wall] > li[data-kind='study'] .tile__link"
+    },
+    {
+      "waitFor": "document.querySelector('[data-peek-dialog]').open && /studies\\//.test(location.pathname)"
+    },
+    {
+      "click": ".site-lang__trigger"
+    },
+    {
+      "expect": "new URL(document.querySelector('.site-lang a[hreflang=\"de\"]').href).pathname === location.pathname.replace('/zh/', '/de/')",
+      "label": "with a study open in the quick look, another language opens that study"
+    },
+    {
+      "press": "Escape"
+    },
+    {
+      "press": "Escape"
+    },
+    {
+      "go": "/zh/topics/",
+      "width": 1440
+    },
+    {
+      "expect": "document.querySelectorAll('.topic-card').length === 10 && document.querySelector('.site-rail__label').getAttribute('aria-current') === 'page'",
+      "label": "the topics overview has ten blocks and the rail's topics heading marks it"
+    },
+    {
+      "shot": "topics-1440",
+      "viewport": true
+    },
+    {
+      "go": "/zh/topics/sleep/",
+      "width": 390
+    },
+    {
+      "expect": "[...document.querySelectorAll('.site-tabs__item')].map(a => a.textContent.trim()).join(',') === '发现,话题,流行说法,猜一猜' && document.querySelector('.site-tabs__item[aria-current]').textContent.trim() === '话题'",
+      "label": "phone tabs: 发现, 话题, 流行说法, 猜一猜; a topic page lights 话题"
+    },
+    {
+      "expect": "[...document.querySelectorAll('.xxd-breadcrumbs a')].map(a => a.textContent).join('>') === '首页>话题'",
+      "label": "the topic page's trail goes through 话题"
+    },
+    {
+      "click": ".site-tabs__item[href$='topics/']",
+      "nav": true
+    },
+    {
+      "shot": "topics-390"
+    },
+    {
+      "go": "/zh/",
+      "width": 1440
+    },
+    {
+      "click": "[data-wall] > li[data-kind='guess'] [data-choice='helps']"
+    },
+    {
+      "read": "document.querySelector(\"[data-wall] > li[data-kind='guess']\").dataset.id",
+      "label": "guessed study"
+    },
+    {
+      "expect": "Object.keys(JSON.parse(localStorage.getItem('healthy-guesses'))).length === 1",
+      "label": "the guess is stored"
+    },
+    {
+      "go": "/zh/",
+      "width": 1440,
+      "slow": true,
+      "cpu": 4
+    },
+    {
+      "expect": "document.querySelector(\"[data-wall] > li[data-kind='guess']\").dataset.result && document.querySelector(\"[data-wall] > li[data-kind='guess'] .tile__reveal\").open",
+      "label": "after a reload the guessed card shows its result"
+    },
+    {
+      "measure": "reload with a guessed card on slow 4G",
+      "settle": 3000,
+      "max": {
+        "cls": 0.001
+      }
+    },
+    {
+      "go": "/zh/quiz/",
+      "width": 390
+    },
+    {
+      "waitFor": "!document.querySelector('[data-quiz-history]').hidden"
+    },
+    {
+      "expect": "/猜过 1 题/.test(document.querySelector('[data-quiz-history]').textContent) && !Object.keys(JSON.parse(localStorage.getItem('healthy-guesses'))).includes(document.querySelector('.quiz-item:not([hidden])').dataset.id)",
+      "label": "the quiz page counts the wall's guess and asks a new question first"
+    },
+    {
+      "click": ".quiz-item:not([hidden]) [data-choice='harms']"
+    },
+    {
+      "expect": "Object.keys(JSON.parse(localStorage.getItem('healthy-guesses'))).length === 2 && /猜过 2 题/.test(document.querySelector('[data-quiz-history]').textContent)",
+      "label": "a quiz answer is stored and counted"
+    },
+    {
+      "read": "localStorage.removeItem('healthy-seen')",
+      "label": "forget what the earlier steps read"
+    },
+    {
+      "go": "/zh/",
+      "width": 1440
+    },
+    {
+      "expect": "document.querySelector('[data-seen-count]').hidden && document.querySelector('[data-unseen]').hidden",
+      "label": "nothing read yet: no read count"
+    },
+    {
+      "click": "[data-wall] > li[data-kind='study'] .tile__link"
+    },
+    {
+      "waitFor": "document.querySelector('[data-peek-dialog]').open"
+    },
+    {
+      "press": "Escape"
+    },
+    {
+      "expect": "document.querySelector(\"[data-wall] > li[data-kind='study']\").hasAttribute('data-seen') && document.querySelector('[data-seen-count]').textContent === '看过 1 项' && !document.querySelector('[data-unseen]').hidden",
+      "label": "the quick look marks the card read and the count line says 看过 1 项"
+    },
+    {
+      "click": "[data-unseen]"
+    },
+    {
+      "expect": "document.querySelector(\"[data-wall] > li[data-kind='study']\").hidden && document.querySelector('[data-unseen]').getAttribute('aria-pressed') === 'true' && !location.search",
+      "label": "only unread hides it, and stays out of the URL"
+    },
+    {
+      "click": "[data-unseen]"
+    },
+    {
+      "go": "/zh/studies/coffee/",
+      "width": 1440
+    },
+    {
+      "expect": "JSON.parse(localStorage.getItem('healthy-seen'))[0] === 'coffee'",
+      "label": "opening a study page records it"
+    },
+    {
+      "read": "history.back()",
+      "label": "back"
+    },
+    {
+      "waitFor": "location.pathname === '/zh/' && document.querySelector('[data-wall] > li[data-id=\"coffee\"]')?.hasAttribute('data-seen')"
+    },
+    {
+      "expect": "document.querySelector('[data-seen-count]').textContent === '看过 2 项'",
+      "label": "back on the wall, the study just read is marked too"
+    },
+    {
+      "shot": "seen-1440",
+      "viewport": true
+    },
+    {
+      "go": "/zh/saved/",
+      "width": 1440
+    },
+    {
+      "expect": "!document.querySelector('[data-history]').hidden",
+      "label": "the saved page offers to clear the history"
+    },
+    {
+      "click": "[data-history-clear]"
+    },
+    {
+      "expect": "localStorage.getItem('healthy-seen') === null && localStorage.getItem('healthy-guesses') === null && document.querySelector('[data-history]').hidden",
+      "label": "clearing removes both records"
+    },
+    {
+      "go": "/zh/studies/coffee/",
+      "width": 1440
+    },
+    {
+      "expect": "!document.querySelector('.story__top [data-share-wrap]').hidden",
+      "label": "the study page has a share button"
+    },
+    {
+      "click": ".story__top [data-share]"
+    },
+    {
+      "waitFor": "/链接已复制/.test(document.body.textContent)",
+      "timeout": 3000
+    },
+    {
+      "expect": "(() => { const l = (s) => Math.round(document.querySelector(s).getBoundingClientRect().left); return l('.story h1') === l('.next-study') && l('.next-study') === l('#related'); })()",
+      "label": "study page: article, next question and related start at the same left edge"
+    },
+    {
+      "go": "/zh/studies/cofee/",
+      "width": 390
+    },
+    {
+      "expect": "!document.querySelector('[data-notfound-guess]').hidden && document.querySelector('[data-notfound-guess] a').getAttribute('href') === '/zh/studies/coffee/'",
+      "label": "a mistyped study address suggests the study"
+    },
+    {
+      "type": ".notfound-search input",
+      "text": "咖啡"
+    },
+    {
+      "click": ".notfound-search button",
+      "nav": true
+    },
+    {
+      "expect": "location.pathname === '/zh/' && new URLSearchParams(location.search).get('q') === '咖啡'",
+      "label": "the 404 search lands on the home wall, searched"
+    },
+    {
+      "shot": "404-390"
+    }
+  ]
+}

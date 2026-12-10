@@ -246,6 +246,9 @@ async function run(file: string, keepGoing: boolean) {
 
     await send('Page.enable');
     await send('Network.enable');
+    // An uncaught error in the page fails the step it happened in: a script that throws early silently disables every
+    // feature after it, which no single expectation may notice.
+    await send('Runtime.enable');
     await send('Page.addScriptToEvaluateOnNewDocument', { source: OBSERVE });
     const { userAgent } = await send('Browser.getVersion');
     let failures = 0;
@@ -253,6 +256,7 @@ async function run(file: string, keepGoing: boolean) {
     for (const [i, step] of journey.steps.entries()) {
       const n = String(i + 1).padStart(2, '0');
       const entry: Record<string, unknown> = { n, step };
+      const errorsFrom = events.length;
       try {
         if ('go' in step) {
           const mobile = (step.width ?? 390) < 600;
@@ -335,6 +339,8 @@ async function run(file: string, keepGoing: boolean) {
         }
         const url = await evaluate('location.pathname + location.search').catch(() => null);
         entry.at = url;
+        const thrown = events.slice(errorsFrom).find((e) => e.method === 'Runtime.exceptionThrown');
+        if (thrown) throw new Error(`the page threw: ${thrown.params.exceptionDetails.exception?.description?.split('\n')[0] ?? thrown.params.exceptionDetails.text}`);
         entry.ok = true;
         console.log(`${n} ok   ${describe(step)}${entry.value !== undefined ? ` → ${JSON.stringify(entry.value).slice(0, 120)}` : ''}${entry.status ? ` [${entry.status}]` : ''}`);
       } catch (e) {

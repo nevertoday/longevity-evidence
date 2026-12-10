@@ -27,6 +27,7 @@ This directory is the maintained source for verifying what readers of the Live L
 
 ## Gotchas (apply to every feature)
 
+- An uncaught error in the page fails the step it happened in (`the page threw: …`). A script that throws early silently turns off everything after it, which no single expectation may notice.
 - `choose` sets a `<select>` value and fires `input` and `change`. Headless Chrome cannot open the native option list, so this is the one step that does not go through the pointer. Everything that happens after the event is the real `site.js` path.
 - `python3 -m http.server` (used by `npm run screenshots`) ignores `404.html` and never redirects to the trailing slash. Prove 404s and redirects only through `drive.ts`.
 - A wrapped inline link's bounding box can be centred on its neighbour. `click` aims at the first line box, so prefer a selector that matches the link itself, not its parent.
@@ -51,4 +52,5 @@ Each feature file starts with an H1 title and one paragraph describing the reade
 - [Find studies](./study-list.md) covers search, chips with counts, the grade menu, the `/` and Esc keys, the empty state, reset, shareable URLs and no-JS.
 - [Switch language](./languages.md) covers the language menu, right-to-left Arabic and the root page's language redirect.
 - [Choose appearance](./appearance.md) covers the theme popover and its persistence across pages.
+- [What this browser remembers](./round2.md) covers the second round: another language keeping the page and filters, the remembered language at the root, the topics overview and phone tabs, guesses and reads remembered across pages, only-unread, clearing the history, sharing a study, the study column's left edge, and the 404 page's search and typo guess.
 - [Missing pages and crawler files](./not-found-and-crawlers.md) covers the 404 pages, the trailing-slash redirect, robots.txt and sitemap.xml.
