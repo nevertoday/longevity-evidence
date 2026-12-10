@@ -103,6 +103,8 @@
   "topic.overview.title": "What the studies found",
   "topic.overview.strongest": "Strongest evidence",
   "topic.overview.myths": "Popular claims checked: {count}",
+  "topics.lead": "Ten topics, each a plain question. See how each topic's studies came out, then open it for the details.",
+  "topics.all": "See all {count} studies",
 
   "study.takeaway": "What you can do",
   "study.why.title": "How we know",
@@ -166,6 +168,7 @@
   "quiz.share": "Copy your score",
   "quiz.copied": "Copied",
   "quiz.share.text": "I guessed what the research found on Live Longer and got {right} of {total} right. Try it: {url}",
+  "quiz.history": "You've guessed {n} so far and got {right} right. New questions come first.",
 
   "saved.title": "My list",
   "saved.description": "Save the studies you find useful and come back to them. The list stays in this device's browser.",
@@ -186,6 +189,14 @@
   "saved.toast.open": "View",
   "saved.toast.removed": "Removed from my list",
   "saved.toast.undo": "Undo",
+  "share.label": "Share",
+  "share.copied": "Link copied",
+  "seen.mark": "Read",
+  "seen.count": "Read: {count}",
+  "seen.unseen": "Only unread",
+  "history.text": "This device also remembers which studies you've read and which you've guessed, to mark them on the walls and ask new questions first. It stays in this browser.",
+  "history.clear": "Clear this history",
+  "history.cleared": "Cleared",
   "saved.toast.kept": "Saved to my list",
 
   "studies.title": "All studies",
@@ -206,6 +217,8 @@
 
   "notfound.title": "Page not found",
   "notfound.text": "The address may be mistyped, or the page has moved. Carry on from one of the pages or topics below.",
+  "notfound.guess": "Were you looking for this one?",
+  "notfound.go": "Search",
 
   "about.title": "About this site",
   "about.lead": "This site turns the research checks of HowToLiveLonger into pages you can read by topic. The medical content and the verdict on each claim come unchanged from that project. This site writes the plain-language question, answer and explanation on each page from the project's data, and they may simplify it. Every page keeps the project's full text under \"Want the raw data?\".",

@@ -148,11 +148,19 @@ html {
   font-variant-numeric: tabular-nums;
 }
 
+/* The "topics" heading is also the way to the topics overview. */
 .site-rail__label {
+  display: block;
   margin: var(--space-6) 0 var(--space-2);
   padding-inline: var(--space-3);
   color: var(--muted);
   font: var(--weight-medium) var(--text-xs) / var(--leading-xs) var(--font-body);
+  text-decoration: none;
+}
+
+.site-rail__label:hover,
+.site-rail__label[aria-current] {
+  color: var(--ink);
 }
 
 /* Phones: four sections in reach of the thumb. */
@@ -949,6 +957,13 @@ html:not(.js) .site-lang__trigger > i:empty {
   max-width: var(--read-width);
 }
 
+.quiz-history {
+  margin: 0 0 var(--space-4);
+  color: var(--muted);
+  font-size: var(--text-md);
+  line-height: var(--leading-md);
+}
+
 .quiz-progress {
   margin: 0 0 var(--space-3);
   color: var(--muted);
@@ -1522,12 +1537,12 @@ html:not(.js) .tile__choices {
   line-height: var(--leading-sm);
 }
 
-/* Study page: one reading column, then related cards at full width. */
+/* Study page: one reading column, then related cards at full width. The column starts at the same left edge as every
+   other page's title, so moving between a wall and a study never shifts where the eye starts reading. */
 
 .story,
 .column {
   max-width: var(--read-width);
-  margin-inline: auto;
 }
 
 .story__answer {
@@ -1559,8 +1574,18 @@ html:not(.js) .tile__choices {
   min-width: 0;
 }
 
-.story__top .story__save {
+.story__top .story__save,
+.story__share {
   margin: 0;
+}
+
+.story__share[hidden] {
+  display: none;
+}
+
+/* In the quick look the save and share buttons sit together; reading the full page stays at the far end. */
+.peek__foot .story__share {
+  margin-inline-end: auto;
 }
 
 /* The quick part is what the quick look shows; the rest of the page goes deeper. */
@@ -1592,6 +1617,99 @@ html:not(.js) .tile__choices {
 
 .deep + .section {
   margin-top: var(--space-8);
+}
+
+/* A study the reader has opened reads muted on every wall, as a visited link does in search results. */
+[data-seen] .tile__title,
+[data-seen] .tile__link {
+  color: var(--muted);
+}
+
+/* What else this browser remembers, under the saved list. */
+.history {
+  max-width: var(--read-width);
+  margin-top: var(--section-gap);
+  padding-top: var(--space-5);
+  border-top: 1px solid var(--line);
+}
+
+.history[hidden] {
+  display: none;
+}
+
+.history__text {
+  margin: 0 0 var(--space-3);
+  color: var(--muted);
+  font-size: var(--text-md);
+  line-height: var(--leading-md);
+}
+
+/* The not-found page: a guess at what was meant, and a search into the home wall. */
+.notfound-guess {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-2);
+  margin: 0 0 var(--space-5);
+  font-size: var(--text-lg);
+  line-height: var(--leading-lg);
+}
+
+.notfound-guess[hidden] {
+  display: none;
+}
+
+.notfound-search {
+  display: flex;
+  gap: var(--space-2);
+  max-width: var(--read-width);
+  margin: 0 0 var(--space-5);
+}
+
+.notfound-search .xxd-input-wrap {
+  flex: 1;
+}
+
+/* The topics overview: one block per topic, as many columns as fit. */
+.topic-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, calc(var(--space-8) * 10)), 1fr));
+  gap: var(--space-4);
+  margin: var(--space-6) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.topic-card {
+  padding: var(--inset-lg-y) var(--inset-lg);
+}
+
+.topic-card__title {
+  margin: 0;
+  font: var(--weight-title) var(--text-xl) / var(--leading-lg) var(--font-title);
+}
+
+.topic-card__link {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: inherit;
+  text-decoration: none;
+}
+
+.topic-card__link:hover > span:first-of-type {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.topic-card__question {
+  margin: var(--space-1) 0 var(--space-4);
+  color: var(--muted);
+  font-size: var(--text-md);
+  line-height: var(--leading-md);
+}
+
+.topic-card .overview__line {
+  font-size: var(--text-base);
 }
 
 /* A topic at a glance: how its studies came out, the strongest one, and its popular claims. */
@@ -1680,6 +1798,32 @@ html:not(.js) .tile__choices {
 
   .raw > .raw__body {
     display: block;
+  }
+
+  /* On paper a link cannot be followed, so the papers and the page itself print their addresses; the medical
+     disclaimer prints too. */
+  .site-footer {
+    display: block !important;
+    border: 0;
+  }
+
+  .site-footer p:not(:first-child) {
+    display: none;
+  }
+
+  .source__title::after {
+    content: ' ' attr(href);
+    color: var(--muted);
+    font-size: var(--text-sm);
+    word-break: break-all;
+  }
+
+  .story[data-url]::after {
+    content: attr(data-url);
+    display: block;
+    margin-top: var(--space-6);
+    color: var(--muted);
+    font-size: var(--text-sm);
   }
 }
 
@@ -2063,6 +2207,7 @@ html:not(.js) .tile__choices {
 .filter-count {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: var(--space-1) var(--space-4);
   margin: var(--space-3) 0 var(--space-4);
   color: var(--muted);

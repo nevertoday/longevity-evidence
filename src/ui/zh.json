@@ -103,6 +103,8 @@
   "topic.overview.title": "这个话题的研究发现",
   "topic.overview.strongest": "证据最强的一项",
   "topic.overview.myths": "被核验的流行说法：{count} 条",
+  "topics.lead": "十个话题，每个对应一个具体问题。先看每个话题的研究结论怎么分布，再点进去细看。",
+  "topics.all": "看全部 {count} 项研究",
 
   "study.takeaway": "你可以怎么做",
   "study.why.title": "为什么这么说",
@@ -166,6 +168,7 @@
   "quiz.share": "复制成绩",
   "quiz.copied": "已复制",
   "quiz.share.text": "我在「活得更久」猜研究结论，{total} 题猜对 {right} 题。你也来试试：{url}",
+  "quiz.history": "你已经猜过 {n} 题，猜对 {right} 题。先出没猜过的。",
 
   "saved.title": "我的清单",
   "saved.description": "把觉得有用的研究存下来，下次打开直接看。清单只存在你这台设备的浏览器里。",
@@ -186,6 +189,14 @@
   "saved.toast.open": "去看看",
   "saved.toast.removed": "已移出清单",
   "saved.toast.undo": "撤销",
+  "share.label": "分享",
+  "share.copied": "链接已复制",
+  "seen.mark": "看过",
+  "seen.count": "看过 {count} 项",
+  "seen.unseen": "只看没看过的",
+  "history.text": "这台设备还记得你看过的研究和猜过的题，用来在墙上做记号、先出没猜过的题。只存在这个浏览器里。",
+  "history.clear": "清除这些记录",
+  "history.cleared": "已清除",
   "saved.toast.kept": "已存到我的清单",
 
   "studies.title": "全部研究",
@@ -206,6 +217,8 @@
 
   "notfound.title": "找不到这个页面",
   "notfound.text": "地址可能有误，或者页面已经移走了。可以从下面的页面或话题接着看。",
+  "notfound.guess": "你要找的是不是这一项？",
+  "notfound.go": "搜索",
 
   "about.title": "关于本站",
   "about.lead": "本站把 HowToLiveLonger 的研究核验整理成按话题阅读的网站。医学内容和对每条说法的结论原样来自这个项目。每页的白话问题、回答和解释由本站根据它的数据写成，可能有简化；每页「想看原始数据？」里都保留了它的完整原文。",

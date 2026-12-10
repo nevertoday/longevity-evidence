@@ -103,6 +103,8 @@
   "topic.overview.title": "Ce que les études ont trouvé",
   "topic.overview.strongest": "Les preuves les plus solides",
   "topic.overview.myths": "Affirmations répandues vérifiées : {count}",
+  "topics.lead": "Dix thèmes, chacun une question simple. Voyez ce que disent les études de chaque thème, puis ouvrez-le pour les détails.",
+  "topics.all": "Voir les {count} études",
 
   "study.takeaway": "Ce que vous pouvez faire",
   "study.why.title": "Comment on le sait",
@@ -166,6 +168,7 @@
   "quiz.share": "Copier le score",
   "quiz.copied": "Copié",
   "quiz.share.text": "J’ai deviné ce que la recherche a trouvé sur Vivre plus longtemps : {right} bonnes réponses sur {total}. Essayez : {url}",
+  "quiz.history": "Vous en avez deviné {n}, dont {right} justes. Les nouvelles questions passent en premier.",
 
   "saved.title": "Ma liste",
   "saved.description": "Gardez les études qui vous sont utiles et retrouvez-les plus tard. La liste reste dans le navigateur de cet appareil.",
@@ -186,6 +189,14 @@
   "saved.toast.open": "Voir",
   "saved.toast.removed": "Retirée de ma liste",
   "saved.toast.undo": "Annuler",
+  "share.label": "Partager",
+  "share.copied": "Lien copié",
+  "seen.mark": "Lu",
+  "seen.count": "Lus : {count}",
+  "seen.unseen": "Non lus seulement",
+  "history.text": "Cet appareil retient aussi les études lues et celles devinées, pour les marquer sur les murs et poser d'abord les nouvelles questions. Cela reste dans ce navigateur.",
+  "history.clear": "Effacer cet historique",
+  "history.cleared": "Effacé",
   "saved.toast.kept": "Gardée dans ma liste",
 
   "studies.title": "Toutes les études",
@@ -206,6 +217,8 @@
 
   "notfound.title": "Page introuvable",
   "notfound.text": "L'adresse est peut-être mal saisie, ou la page a été déplacée. Poursuivez depuis l'une des pages ou l'un des thèmes ci-dessous.",
+  "notfound.guess": "Vous cherchiez celle-ci ?",
+  "notfound.go": "Rechercher",
 
   "about.title": "À propos de ce site",
   "about.lead": "Ce site transforme les vérifications de HowToLiveLonger en pages lisibles par thème. Le contenu médical et la conclusion sur chaque affirmation proviennent sans modification de ce projet. Ce site rédige la question, la réponse et l'explication en langage simple de chaque page à partir des données du projet, ce qui peut les simplifier. Chaque page conserve le texte intégral du projet sous « Voir les données brutes ? ».",

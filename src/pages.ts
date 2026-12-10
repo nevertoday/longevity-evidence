@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { renderClaim } from './claim.ts';
 import { DIRECTIONS, type Direction } from './directions.ts';
 import { EVIDENCE_KINDS, EXPLAIN_STAGE, type EvidenceKind } from './explain.ts';
@@ -17,12 +17,15 @@ import {
   type Upstream,
   type VerdictId,
 } from './model.ts';
+import { searchHaystack } from './search-terms.ts';
 import { jsonLd, openGraph, type Alternate, type JsonLd } from './seo.ts';
-import { APPEARANCE_KEY, SAVED_KEY, SITE_ORIGIN, SOURCE_REPO, UPSTREAM_CONTRIBUTING } from './site.ts';
+import { APPEARANCE_KEY, GUESS_KEY, LANG_KEY, SAVED_KEY, SEEN_KEY, SITE_ORIGIN, SOURCE_REPO, UPSTREAM_CONTRIBUTING } from './site.ts';
 import type { T, UiKey } from './ui.ts';
 
 export type Page =
   | { kind: 'home' }
+  // Every topic at a glance, so a phone reader has one tap to any of them.
+  | { kind: 'topics' }
   | { kind: 'topic'; topic: TopicId }
   | { kind: 'studies' }
   | { kind: 'study'; study: Study }
@@ -46,6 +49,8 @@ export function pagePath(code: LocaleCode, page: RoutedPage): string {
   switch (page.kind) {
     case 'home':
       return `${code}/`;
+    case 'topics':
+      return `${code}/topics/`;
     case 'topic':
       return `${code}/topics/${page.topic}/`;
     case 'studies':
@@ -80,6 +85,7 @@ export function alternates(page: IndexablePage): Alternate[] {
 export function sitePages(up: Upstream): IndexablePage[] {
   return [
     { kind: 'home' },
+    { kind: 'topics' },
     ...TOPICS.map((topic) => ({ kind: 'topic', topic }) as const),
     { kind: 'studies' },
     ...up.studies.map((study) => ({ kind: 'study', study }) as const),
@@ -173,7 +179,7 @@ function topicLabel(ctx: Ctx, topic: TopicId): Html {
 // The question and answer are on the card already, so site.js reads them from there.
 function searchText(ctx: Ctx, s: Study): string {
   const tx = s.text[ctx.locale.code];
-  return [tx.title, tx.factor, tx.takeaway, ctx.t(`topic.${s.topic}` as const), ctx.t(`direction.${s.direction}` as const)].join(' ');
+  return [tx.title, tx.factor, tx.takeaway, ctx.t(`topic.${s.topic}` as const), ctx.t(`direction.${s.direction}` as const), searchHaystack(ctx.locale.code, s)].join(' ');
 }
 
 // One card on a wall. A popular claim reads as a myth; on the home wall some quizzable studies ask for a guess first.
@@ -263,8 +269,11 @@ type WallOpts = { topics: boolean };
 // height is final. A filter in the URL changes which cards show, so then site.js packs once it has applied it, and the
 // wall stays hidden until then. site.js packs again with the same function whenever a card changes size. It times the
 // layout it has to flush first (whatever changed the page since the last frame) apart from its own reads and writes.
-const PACK_SCRIPT = `document.documentElement.classList.add('js');try{localStorage.getItem('healthy-rail')==='collapsed'&&document.documentElement.classList.add('rail-collapsed')}catch(e){}window.packWall=function(w){performance.mark('pack-start');w.offsetHeight;performance.mark('pack-laid');performance.measure('pack-layout','pack-start','pack-laid');var g=parseFloat(getComputedStyle(w).columnGap)||0,c=[].filter.call(w.children,function(l){return!l.hidden}),s=c.map(function(l){return Math.ceil((l.getBoundingClientRect().height+g)/4)});c.forEach(function(l,i){var v='span '+s[i];l.style.gridRowEnd!==v&&(l.style.gridRowEnd=v)});w.dataset.packed='';performance.measure('pack','pack-laid')}`;
-const PACK_NOW = raw(`<script>/[?&](q|topic|grade|direction)=/.test(location.search)||packWall(document.currentScript.previousElementSibling)</script>`);
+// The reader's own records show before the first paint too, so the wall packs at its final height and nothing moves
+// after: guess cards already answered (here or on the quiz page) show their result, studies already opened read muted,
+// and the count line says how many were read. site.js answers a card through the same function.
+const PACK_SCRIPT = `document.documentElement.classList.add('js');window.answerGuess=function(l,c){var k=l.querySelector('.tile--guess'),w=l.closest('[data-wall]'),a=k.dataset.answer,o=c===a;k.dataset.result=l.dataset.result=o?'right':'wrong';[].forEach.call(k.querySelectorAll('[data-choice]'),function(b){b.dataset.choice===c&&b.setAttribute('aria-pressed','true');b.dataset.choice===a&&(b.dataset.variant='primary')});k.querySelector('[data-quiz-result]').textContent=o?w.dataset.right:w.dataset.wrong;k.querySelector('.tile__reveal').open=true;return o};window.restoreMine=function(w){var g,s,n=0,c=w.parentNode.querySelector('[data-seen-count]');try{g=JSON.parse(localStorage.getItem('${GUESS_KEY}'))||{};s=JSON.parse(localStorage.getItem('${SEEN_KEY}'))||[]}catch(e){return}[].forEach.call(w.children,function(l){var i=l.dataset.id,r=s.indexOf(i)>=0;l.toggleAttribute('data-seen',r);r&&n++;l.dataset.kind==='guess'&&g[i]&&!l.dataset.result&&answerGuess(l,g[i])});if(c){c.textContent=c.dataset.text.replace('{count}',n);c.hidden=c.nextElementSibling.hidden=!n}};try{localStorage.getItem('healthy-rail')==='collapsed'&&document.documentElement.classList.add('rail-collapsed')}catch(e){}window.packWall=function(w){performance.mark('pack-start');w.offsetHeight;performance.mark('pack-laid');performance.measure('pack-layout','pack-start','pack-laid');var g=parseFloat(getComputedStyle(w).columnGap)||0,c=[].filter.call(w.children,function(l){return!l.hidden}),s=c.map(function(l){return Math.ceil((l.getBoundingClientRect().height+g)/4)});c.forEach(function(l,i){var v='span '+s[i];l.style.gridRowEnd!==v&&(l.style.gridRowEnd=v)});w.dataset.packed='';performance.measure('pack','pack-laid')}`;
+const PACK_NOW = raw(`<script>(function(w){restoreMine(w);/[?&](q|topic|grade|direction)=/.test(location.search)||packWall(w)})(document.currentScript.previousElementSibling)</script>`);
 
 function wall(ctx: Ctx, tiles: readonly Tile[], opts: WallOpts): Html {
   const { t } = ctx;
@@ -293,7 +302,7 @@ ${opts.topics
       chip('topic', topic, html`${icon(TOPIC_ICON[topic], 14)}${t(`topic.${topic}` as const)}`, t(`topic.${topic}` as const), n((s) => s.topic === topic)),
     )}</div></div>`
   : null}
-<p class="filter-count"><span aria-live="polite" data-filter-count="${t('studies.shown', { shown: '{shown}', total: '{total}' })}">${t('studies.shown', { shown: total, total })}</span><button class="xxd-link" type="reset" form="filter" data-filter-reset hidden>${t('studies.reset')}</button></p>
+<p class="filter-count"><span aria-live="polite" data-filter-count="${t('studies.shown', { shown: '{shown}', total: '{total}' })}">${t('studies.shown', { shown: total, total })}</span><span class="filter-seen" data-seen-count data-text="${t('seen.count', { count: '{count}' })}" hidden></span><button class="xxd-chip" data-size="sm" type="button" data-unseen aria-pressed="false" hidden>${t('seen.unseen')}</button><button class="xxd-link" type="reset" form="filter" data-filter-reset hidden>${t('studies.reset')}</button></p>
 <ul class="wall" data-wall data-filter-list data-right="${t('quiz.right')}" data-wrong="${t('quiz.wrong')}">${tiles.map((x) => tile(ctx, x, 2))}</ul>${PACK_NOW}
 <div class="xxd-empty" data-filter-empty hidden data-loosen="${t('studies.loosen', { value: '{value}', count: '{count}' })}" data-one="${t('count.studies.one', vars)}" data-other="${t('count.studies.other', vars)}"><i data-xxd-icon="SearchX"></i><p class="xxd-empty__title">${t('studies.empty.title')}</p><p class="xxd-empty__text">${t('studies.empty.text')}</p><p class="loosen" data-filter-loosen></p></div>
 </div>
@@ -311,7 +320,7 @@ function peekDialog(ctx: Ctx): Html {
 <button class="xxd-btn" data-variant="ghost" data-size="sm" data-icon-only type="button" data-peek-close aria-label="${t('peek.close')}">${icon('X', 20)}</button>
 </div>
 <div class="peek__body" data-peek-body></div>
-<div class="peek__foot">${saveButton(ctx, '')}<a class="xxd-btn peek__full" data-variant="primary" data-peek-full>${t('peek.full')}${icon('ArrowRight', 14)}</a></div>
+<div class="peek__foot">${saveButton(ctx, '')}${shareButton(ctx, true)}<a class="xxd-btn peek__full" data-variant="primary" data-peek-full>${t('peek.full')}${icon('ArrowRight', 14)}</a></div>
 </dialog>`;
 }
 
@@ -319,7 +328,7 @@ function peekDialog(ctx: Ctx): Html {
 function quizItem(ctx: Ctx, s: Study): Html {
   const { t } = ctx;
   const e = s.explain[ctx.locale.code];
-  return html`<li class="xxd-card quiz-item" data-answer="${s.direction}">
+  return html`<li class="xxd-card quiz-item" data-id="${s.id}" data-answer="${s.direction}">
 ${topicLabel(ctx, s.topic)}
 <h2 class="study-card__title">${e.question}</h2>
 <div class="quiz-choices" role="group" aria-label="${t('quiz.guess')}">${DIRECTIONS.map(
@@ -338,6 +347,7 @@ function quiz(ctx: Ctx, studies: readonly Study[], round: number): Html {
   const { t } = ctx;
   const vars = { n: '{n}', total: '{total}', right: '{right}', url: '{url}' };
   return html`<div class="quiz" data-quiz data-round="${round}" data-progress="${t('quiz.progress', vars)}" data-right="${t('quiz.right')}" data-wrong="${t('quiz.wrong')}" data-score="${t('quiz.score', vars)}" data-tier-high="${t('quiz.tier.high')}" data-tier-mid="${t('quiz.tier.mid')}" data-tier-low="${t('quiz.tier.low')}" data-share="${t('quiz.share.text', vars)}" data-copied="${t('quiz.copied')}" data-next="${t('quiz.next')}" data-finish="${t('quiz.finish')}">
+<p class="quiz-history" data-quiz-history data-text="${t('quiz.history', vars)}" hidden></p>
 <p class="quiz-progress" data-quiz-progress hidden></p>
 <ol class="quiz-list" data-quiz-list>${studies.map((s) => quizItem(ctx, s))}</ol>
 <p class="quiz-actions" data-quiz-next-wrap hidden><button class="xxd-btn" data-variant="primary" type="button" data-quiz-next>${t('quiz.next')}</button></p>
@@ -358,12 +368,13 @@ type TrailPage = Extract<Page, { kind: 'topic' | 'study' }>;
 function trail(ctx: Ctx, page: TrailPage): Crumb[] {
   const { t } = ctx;
   const home: Crumb = { label: t('breadcrumb.home'), page: { kind: 'home' } };
+  const topics: Crumb = { label: t('nav.topics'), page: { kind: 'topics' } };
   const topic = (id: TopicId): Crumb => ({ label: t(`topic.${id}` as const), page: { kind: 'topic', topic: id } });
   switch (page.kind) {
     case 'topic':
-      return [home, topic(page.topic)];
+      return [home, topics, topic(page.topic)];
     case 'study':
-      return [home, topic(page.study.topic), { label: page.study.explain[ctx.locale.code].question, page }];
+      return [home, topics, topic(page.study.topic), { label: page.study.explain[ctx.locale.code].question, page }];
   }
 }
 
@@ -450,17 +461,43 @@ ${wall(ctx, homeTiles(up.studies), { topics: true })}`,
 // topic's popular claims on the myths wall.
 function topicOverview(ctx: Ctx, topic: TopicId, studies: readonly Study[]): Html {
   const { t } = ctx;
-  const split = DIRECTIONS.map((d) => [d, studies.filter((s) => s.direction === d).length] as const).filter(([, n]) => n);
-  const strongest = sortByGrade(studies)[0];
   const myths = studies.filter(isMyth).length;
   return section(
     'overview',
     t('topic.overview.title'),
-    html`<p class="overview__split">${split.map(([d, n]) => html`<span class="overview__item">${directionChip(ctx, d)}<span class="overview__n">${n}</span></span>`)}</p>
-<p class="overview__bar" aria-hidden="true">${split.map(([d, n]) => html`<span class="overview__seg" data-direction="${d}" style="flex-grow: ${n}"></span>`)}</p>
-${strongest ? html`<p class="overview__line"><span class="kicker">${t('topic.overview.strongest')}</span><a class="xxd-link" href="${link(ctx, { kind: 'study', study: strongest })}">${strongest.explain[ctx.locale.code].question}</a> ${strength(ctx, strongest.grade)}</p>` : null}
+    html`${outcomes(ctx, studies)}
 ${myths ? html`<p class="overview__line"><a class="xxd-link" href="${link(ctx, { kind: 'myths' })}?topic=${topic}">${t('topic.overview.myths', { count: myths })}${icon('ArrowRight', 14)}</a></p>` : null}`,
   );
+}
+
+// The split by direction as counts and a bar, and the study with the strongest evidence.
+function outcomes(ctx: Ctx, studies: readonly Study[]): Html {
+  const { t } = ctx;
+  const split = DIRECTIONS.map((d) => [d, studies.filter((s) => s.direction === d).length] as const).filter(([, n]) => n);
+  const strongest = sortByGrade(studies)[0];
+  return html`<p class="overview__split">${split.map(([d, n]) => html`<span class="overview__item">${directionChip(ctx, d)}<span class="overview__n">${n}</span></span>`)}</p>
+<p class="overview__bar" aria-hidden="true">${split.map(([d, n]) => html`<span class="overview__seg" data-direction="${d}" style="flex-grow: ${n}"></span>`)}</p>
+${strongest ? html`<p class="overview__line"><span class="kicker">${t('topic.overview.strongest')}</span><a class="xxd-link" href="${link(ctx, { kind: 'study', study: strongest })}">${strongest.explain[ctx.locale.code].question}</a> ${strength(ctx, strongest.grade)}</p>` : null}`;
+}
+
+// Every topic as a block: its name and question link to its page, then how its studies came out.
+function topicsPage(ctx: Ctx): Content {
+  const { t, up } = ctx;
+  const total = up.studies.length;
+  return {
+    title: t('nav.topics'),
+    description: t('topics.lead'),
+    body: html`${pageHeader(ctx, t('nav.topics'), [t('topics.lead')])}
+<p class="wall-head__links"><a class="xxd-link" href="${link(ctx, { kind: 'studies' })}">${icon('LayoutGrid', 14)}${t('topics.all', { count: total })}</a></p>
+<ul class="topic-cards">${TOPICS.map((topic) => {
+      const studies = up.studies.filter((s) => s.topic === topic);
+      return html`<li class="xxd-card topic-card">
+<h2 class="topic-card__title"><a class="topic-card__link" href="${link(ctx, { kind: 'topic', topic })}">${icon(TOPIC_ICON[topic], 20)}<span>${t(`topic.${topic}` as const)}</span><span class="chip-n">${studies.length}</span></a></h2>
+<p class="topic-card__question">${t(`topic.${topic}.question` as const)}</p>
+${outcomes(ctx, studies)}
+</li>`;
+    })}</ul>`,
+  };
 }
 
 function topicPage(ctx: Ctx, topic: TopicId): Content {
@@ -517,6 +554,13 @@ function saveButton(ctx: Ctx, id: string): Html {
   return html`<p class="story__save" data-save-wrap hidden><button class="xxd-btn" data-variant="outline" data-size="sm" type="button" data-save="${id}" aria-pressed="false" aria-label="${t('saved.add')}" data-on="${t('saved.added')}" data-off="${t('saved.add')}" data-added="${t('saved.toast.added')}" data-open="${t('saved.toast.open')}" data-href="${link(ctx, { kind: 'saved' })}" data-removed="${t('saved.toast.removed')}" data-undo="${t('saved.toast.undo')}"><span class="save-off">${icon('BookmarkPlus', 14)}</span><span class="save-on">${icon('BookmarkCheck', 14)}</span><span data-save-label>${t('saved.add')}</span></button></p>`;
 }
 
+// Shares the study the reader is on: the phone's own share sheet where there is one, else the link is copied. The
+// quick look's button shares whatever study it shows, since its URL is the study's. site.js shows it.
+function shareButton(ctx: Ctx, iconOnly: boolean): Html {
+  const { t } = ctx;
+  return html`<p class="story__share" data-share-wrap hidden><button class="xxd-btn" data-variant="${iconOnly ? 'ghost' : 'outline'}" data-size="sm"${iconOnly ? raw(' data-icon-only') : null} type="button" data-share data-copied="${t('share.copied')}"${attr('aria-label', iconOnly ? t('share.label') : null)}${attr('data-tooltip', iconOnly ? t('share.label') : null)}>${icon('Share2', 14)}${iconOnly ? null : html`<span>${t('share.label')}</span>`}</button></p>`;
+}
+
 function studyPage(ctx: Ctx, s: Study): Content {
   const { t, guide: g, up } = ctx;
   const tx = s.text[ctx.locale.code];
@@ -567,8 +611,8 @@ function studyPage(ctx: Ctx, s: Study): Content {
   return {
     title: e.question,
     description: e.answer,
-    body: html`<article class="story">
-<div class="story__top">${crumbs(ctx, { kind: 'study', study: s })}${saveButton(ctx, s.id)}</div>
+    body: html`<article class="story" data-id="${s.id}" data-url="${pageUrl(ctx.locale.code, { kind: 'study', study: s })}">
+<div class="story__top">${crumbs(ctx, { kind: 'study', study: s })}${shareButton(ctx, false)}${saveButton(ctx, s.id)}</div>
 <div class="quick" data-peek>
 <p class="eyebrow">${icon(TOPIC_ICON[s.topic], 14)}${topicName}</p>
 <h1 class="page-title">${e.question}</h1>
@@ -689,6 +733,7 @@ function savedPage(ctx: Ctx): Content {
 <div class="xxd-empty" data-saved-empty tabindex="-1" hidden><i data-xxd-icon="Bookmark"></i><p class="xxd-empty__text">${t('saved.empty')}</p><p class="more"><a class="xxd-link" href="${link(ctx, { kind: 'home' })}">${t('nav.home')}</a></p></div>
 <p class="saved-actions" data-saved-share-wrap hidden><button class="xxd-btn" data-variant="outline" type="button" data-saved-share>${icon('Link', 14)}${t('saved.share')}</button></p>
 </div>
+<section class="history" data-history hidden><p class="history__text">${t('history.text')}</p><button class="xxd-btn" data-variant="outline" data-size="sm" type="button" data-history-clear data-cleared="${t('history.cleared')}">${icon('Trash2', 14)}${t('history.clear')}</button></section>
 ${peekDialog(ctx)}`,
   };
 }
@@ -769,6 +814,14 @@ function notFoundPage(ctx: Ctx): Content {
     title: t('notfound.title'),
     description: t('notfound.text'),
     body: html`${pageHeader(ctx, t('notfound.title'), [t('notfound.text')])}
+<p class="notfound-guess" data-notfound-guess hidden><span>${t('notfound.guess')}</span><a class="xxd-link"></a></p>
+<script type="application/json" data-notfound-known>${raw(
+      JSON.stringify([
+        ...ctx.up.studies.map((s) => [s.id, link(ctx, { kind: 'study', study: s }), s.explain[ctx.locale.code].question]),
+        ...TOPICS.map((topic) => [topic, link(ctx, { kind: 'topic', topic }), t(`topic.${topic}` as const)]),
+      ]).replaceAll('<', '\\u003c'),
+    )}</script>
+<form class="notfound-search" role="search" action="${link(ctx, { kind: 'home' })}"><div class="xxd-input-wrap"><i data-xxd-icon="Search" data-size="16"></i><input class="xxd-input" name="q" type="search" autocomplete="off" aria-label="${t('studies.search.label')}" placeholder="${t('studies.search.placeholder')}"></div><button class="xxd-btn" data-variant="primary" type="submit">${t('notfound.go')}</button></form>
 <p class="more">${go({ kind: 'home' }, 'nav.home')} · ${go({ kind: 'myths' }, 'nav.myths')} · ${go({ kind: 'studies' }, 'nav.studies')}</p>
 ${section('topics', t('home.topics.title'), topicLinks(ctx))}`,
   };
@@ -786,6 +839,8 @@ function content(ctx: Ctx, page: Page): Content {
   switch (page.kind) {
     case 'home':
       return home(ctx);
+    case 'topics':
+      return topicsPage(ctx);
     case 'topic':
       return topicPage(ctx, page.topic);
     case 'studies':
@@ -805,7 +860,7 @@ function content(ctx: Ctx, page: Page): Content {
   }
 }
 
-// The main sections, in the order the side rail lists them. The phone tab bar shows the first four.
+// The main sections, in the order the side rail lists them.
 const NAV: [IndexablePage, UiKey, string][] = [
   [{ kind: 'home' }, 'nav.home', 'Compass'],
   [{ kind: 'studies' }, 'nav.studies', 'LayoutGrid'],
@@ -813,7 +868,9 @@ const NAV: [IndexablePage, UiKey, string][] = [
   [{ kind: 'quiz' }, 'nav.quiz', 'Sparkle'],
   [{ kind: 'about' }, 'nav.about', 'Info'],
 ];
-const TABS = 4;
+// The phone tab bar: the topics overview stands in for the full list and About, which the topics page and the footer link.
+const TAB_NAV: [IndexablePage, UiKey, string][] = [NAV[0]!, [{ kind: 'topics' }, 'nav.topics', 'Shapes'], NAV[2]!, NAV[3]!];
+const TAB_OF: Partial<Record<Page['kind'], Page['kind']>> = { topic: 'topics', studies: 'topics' };
 
 const WEBSITE_ID = `${ROOT_URL}#website`;
 // Named in Chinese, the language the site was written in. The same node sits on the root and every home page.
@@ -870,6 +927,7 @@ function structuredData(ctx: Ctx, site: Site, page: IndexablePage): JsonLd[] {
       return [breadcrumbList(ctx, page)];
     case 'study':
       return [breadcrumbList(ctx, page), medicalWebPage(ctx, page.study)];
+    case 'topics':
     case 'studies':
     case 'myths':
     case 'quiz':
@@ -881,8 +939,26 @@ function structuredData(ctx: Ctx, site: Site, page: IndexablePage): JsonLd[] {
 // What an indexable page tells search engines about itself. A page without it gets noindex.
 type Index = { url: string; page: IndexablePage; locale: Locale; siteName: string; graph: JsonLd[] };
 
+// Share images come from `npm run og`, one per study per language and one per language for every other page. Their
+// URLs carry the image's hash from the manifest, like every other asset, so a redrawn card is never served stale.
+const OG_MANIFEST = 'src/assets/og/manifest.json';
+const ogFiles: Record<string, string> = existsSync(OG_MANIFEST) ? (JSON.parse(readFileSync(OG_MANIFEST, 'utf8')) as { files: Record<string, string> }).files : {};
+function shareImage(code: LocaleCode, page: IndexablePage): string | null {
+  const file = page.kind === 'study' ? `${code}/${page.study.id}.png` : `${code}.png`;
+  const hash = ogFiles[file];
+  return hash ? `${SITE_ORIGIN}/assets/og/${file}?v=${hash.slice(0, 10)}` : null;
+}
+
 function indexMeta(index: Index, title: string, description: string): Html {
-  const og = openGraph({ type: index.page.kind === 'study' ? 'article' : 'website', siteName: index.siteName, title, description, url: index.url, locale: index.locale });
+  const og = openGraph({
+    type: index.page.kind === 'study' ? 'article' : 'website',
+    siteName: index.siteName,
+    title,
+    description,
+    url: index.url,
+    locale: index.locale,
+    image: shareImage(index.locale.code, index.page),
+  });
   return html`<link rel="canonical" href="${index.url}">
 ${alternates(index.page).map((a) => html`<link rel="alternate" hreflang="${a.hreflang}" href="${a.href}">\n`)}${og}${index.graph.length ? html`\n${jsonLd(index.graph)}` : null}`;
 }
@@ -929,7 +1005,7 @@ export function renderPage(site: Site, { locale, t }: Lang, page: Page): string 
 <head>
 ${head(base, title, c.description, indexed && { url: pageUrl(locale.code, indexed), page: indexed, locale, siteName: t('site.name'), graph: structuredData(ctx, site, indexed) })}
 </head>
-<body class="xxd-page site" data-saved-key="${SAVED_KEY}">
+<body class="xxd-page site" data-page="${page.kind}" data-saved-key="${SAVED_KEY}" data-lang-key="${LANG_KEY}" data-guess-key="${GUESS_KEY}" data-seen-key="${SEEN_KEY}">
 <a class="xxd-sr-only-focusable" href="#main">${t('skip')}</a>
 <div class="site-side" id="site-side">
 <div class="site-top">
@@ -951,7 +1027,7 @@ ${head(base, title, c.description, indexed && { url: pageUrl(locale.code, indexe
 </div>
 <nav class="site-rail" aria-label="${t('nav.label')}">
 <ul class="site-rail__list">${NAV.map(([p, key, ic]) => html`<li><a class="site-rail__item" href="${link(ctx, p)}"${attr('aria-current', p.kind === page.kind ? 'page' : null)}>${icon(ic, 20)}<span>${t(key)}</span></a></li>`)}</ul>
-<p class="site-rail__label" id="rail-topics">${t('nav.topics')}</p>
+<a class="site-rail__label" id="rail-topics" href="${link(ctx, { kind: 'topics' })}"${attr('aria-current', page.kind === 'topics' ? 'page' : null)}>${t('nav.topics')}</a>
 <ul class="site-rail__list" aria-labelledby="rail-topics">${TOPICS.map((topic) => {
     const here = page.kind === 'topic' && page.topic === topic;
     const within = page.kind === 'study' && page.study.topic === topic;
@@ -970,8 +1046,8 @@ ${c.body}
 <p><a class="xxd-link" href="${link(ctx, { kind: 'about' })}">${t('footer.about')}</a> · <a class="xxd-link" href="${SOURCE_REPO}">${t('footer.code')}</a></p>
 </div></footer>
 </div>
-<nav class="site-tabs" aria-label="${t('nav.label')}">${NAV.slice(0, TABS).map(
-    ([p, key, ic]) => html`<a class="site-tabs__item" href="${link(ctx, p)}"${attr('aria-current', p.kind === page.kind ? 'page' : null)}>${icon(ic, 20)}<span>${t(key)}</span></a>`,
+<nav class="site-tabs" aria-label="${t('nav.label')}">${TAB_NAV.map(
+    ([p, key, ic]) => html`<a class="site-tabs__item" href="${link(ctx, p)}"${attr('aria-current', p.kind === (TAB_OF[page.kind] ?? page.kind) ? 'page' : null)}>${icon(ic, 20)}<span>${t(key)}</span></a>`,
   )}</nav>
 </body>
 </html>
@@ -979,13 +1055,14 @@ ${c.body}
   return doc.value;
 }
 
-// The root page picks a language from the browser's preferred languages and lists every language as a link.
+// The root page goes to the language the reader last picked on the site, else the first of the browser's preferred
+// languages the site has, and lists every language as a link.
 export function renderRoot(site: Site): string {
   const { up, langs: locales } = site;
   const codes = locales.map((l) => l.locale.code);
   const fallback = locales.find((l) => l.locale.code === FALLBACK_LOCALE) ?? locales[0];
   if (!fallback) throw new Error('no enabled locales');
-  const redirect = `(function(){var codes=${JSON.stringify(codes)};var langs=navigator.languages&&navigator.languages.length?navigator.languages:[navigator.language||""];for(var i=0;i<langs.length;i++){var c=String(langs[i]).toLowerCase().split("-")[0];if(codes.indexOf(c)>=0){location.replace(c+"/");return}}location.replace(${JSON.stringify(FALLBACK_LOCALE)}+"/")})();`;
+  const redirect = `(function(){var codes=${JSON.stringify(codes)};try{var picked=localStorage.getItem(${JSON.stringify(LANG_KEY)});if(codes.indexOf(picked)>=0){location.replace(picked+"/");return}}catch(e){}var langs=navigator.languages&&navigator.languages.length?navigator.languages:[navigator.language||""];for(var i=0;i<langs.length;i++){var c=String(langs[i]).toLowerCase().split("-")[0];if(codes.indexOf(c)>=0){location.replace(c+"/");return}}location.replace(${JSON.stringify(FALLBACK_LOCALE)}+"/")})();`;
   const title = locales.map((l) => l.t('site.name')).join(' · ');
   const description = locales.map((l) => l.t('site.description', { count: up.studies.length })).join(' ');
   return html`<!doctype html>

@@ -7,6 +7,34 @@
     delete document.querySelector('.xxd-appearance-btn').dataset.pending;
   }
 
+  const { langKey: LANG_KEY, guessKey: GUESS_KEY, seenKey: SEEN_KEY } = document.body.dataset;
+  // The reader's own records, kept in this browser only. Without storage they read empty and writes are dropped.
+  const readStore = (key, empty) => {
+    try {
+      return JSON.parse(localStorage.getItem(key)) ?? empty;
+    } catch {
+      return empty;
+    }
+  };
+  const writeStore = (key, value) => {
+    try {
+      localStorage.setItem(key, JSON.stringify(value));
+    } catch {}
+  };
+  const guessed = (id, choice) => writeStore(GUESS_KEY, { ...readStore(GUESS_KEY, {}), [id]: choice });
+  // Studies the reader opened, newest first. A study page counts as soon as it opens; the quick look when it shows one.
+  const markSeen = (id) => id && writeStore(SEEN_KEY, [id, ...readStore(SEEN_KEY, []).filter((x) => x !== id)].slice(0, 500));
+  markSeen(document.querySelector('.story')?.dataset.id);
+  // The head script marked every wall before the first paint. A page brought back by Back from the page cache, or a
+  // record changed in another tab, marks them again.
+  const walls = () => document.querySelectorAll('[data-wall]');
+  const remark = () => {
+    for (const w of walls()) window.restoreMine?.(w);
+    document.dispatchEvent(new Event('mine'));
+  };
+  addEventListener('pageshow', (e) => e.persisted && remark());
+  addEventListener('storage', (e) => (e.key === GUESS_KEY || e.key === SEEN_KEY) && remark());
+
   // The language menu works on <details> without JS; enhance it with Escape, outside click and arrow keys.
   const lang = document.querySelector('.site-lang__details');
   if (lang) {
@@ -29,7 +57,32 @@
         (e.key === 'ArrowDown' ? list[0] : list[list.length - 1])?.focus();
       });
 
+      // Another language keeps the reader where they are: the same page, or the study open in the quick look, with the
+      // same topic, direction, strength and shared list. The search words are in this language, so they stay behind.
+      // The choice is remembered for the root address, which otherwise follows the browser's language.
+      const here = menu.querySelector('[aria-current="true"]');
+      const code = (a) => new URL(a.href).pathname.split('/')[1];
+      const retarget = () => {
+        if (!here || document.body.dataset.page === 'notfound') return;
+        const rest = location.pathname.slice(code(here).length + 1);
+        const params = new URLSearchParams(location.search);
+        for (const key of [...params.keys()]) if (!['topic', 'direction', 'grade', 'ids'].includes(key)) params.delete(key);
+        const query = params.toString();
+        for (const a of items()) a.href = `/${code(a)}${rest}${query ? `?${query}` : ''}`;
+      };
+      menu.addEventListener('click', (e) => {
+        const a = e.target.closest?.('[role="menuitem"]');
+        if (!a) return;
+        retarget();
+        try {
+          localStorage.setItem(LANG_KEY, code(a));
+        } catch {}
+      });
+      menu.addEventListener('pointerdown', retarget);
+      menu.addEventListener('focusin', retarget);
+
       lang.addEventListener('toggle', () => {
+        if (lang.open) retarget();
         const fromKey = openFromKey;
         openFromKey = false;
         if (lang.open && fromKey) (menu.querySelector('[aria-current="true"]') || items()[0])?.focus();
@@ -80,7 +133,19 @@
     const nextWrap = box.querySelector('[data-quiz-next-wrap]');
     const next = box.querySelector('[data-quiz-next]');
     const end = box.querySelector('[data-quiz-end]');
-    let deck = shuffle([...items]);
+    const pastLine = box.querySelector('[data-quiz-history]');
+    // Questions the reader has not guessed yet, here or on a wall, come first; each in random order.
+    const fresh = () => {
+      const past = readStore(GUESS_KEY, {});
+      return [...shuffle(items.filter((x) => !past[x.dataset.id])), ...shuffle(items.filter((x) => past[x.dataset.id]))];
+    };
+    const tally = () => {
+      const past = readStore(GUESS_KEY, {});
+      const mine = items.filter((x) => past[x.dataset.id]);
+      pastLine.textContent = fill(pastLine.dataset.text, { n: mine.length, right: mine.filter((x) => past[x.dataset.id] === x.dataset.answer).length });
+      pastLine.hidden = mine.length === 0;
+    };
+    let deck = fresh();
     let pos = 0;
     let n = 0;
     let right = 0;
@@ -88,7 +153,7 @@
 
     const ask = () => {
       if (pos >= deck.length) {
-        deck = shuffle([...items]);
+        deck = fresh();
         pos = 0;
       }
       const item = deck[pos++];
@@ -106,6 +171,9 @@
     };
 
     const begin = () => {
+      deck = fresh();
+      pos = 0;
+      tally();
       n = 0;
       right = 0;
       results = [];
@@ -138,6 +206,8 @@
         chosen.setAttribute('aria-pressed', 'true');
         for (const b of item.querySelectorAll('[data-choice]')) if (b.dataset.choice === item.dataset.answer) b.dataset.variant = 'primary';
         results.push(ok);
+        guessed(item.dataset.id, chosen.dataset.choice);
+        tally();
         item.querySelector('[data-quiz-result]').textContent = ok ? d.right : d.wrong;
         item.querySelector('.quiz-reveal').open = true;
         next.textContent = n >= round ? d.finish : d.next;
@@ -343,19 +413,72 @@
   }
 
 
+  // The saved page says what else this browser remembers about the reader, and clears it in one go.
+  const historyBox = document.querySelector('[data-history]');
+  if (historyBox && (Object.keys(readStore(GUESS_KEY, {})).length || readStore(SEEN_KEY, []).length)) {
+    historyBox.hidden = false;
+    historyBox.querySelector('[data-history-clear]').addEventListener('click', (e) => {
+      try {
+        localStorage.removeItem(GUESS_KEY);
+        localStorage.removeItem(SEEN_KEY);
+      } catch {}
+      window.Xxd?.toast?.(e.currentTarget.dataset.cleared);
+      historyBox.hidden = true;
+    });
+  }
+
+  // A missing address that is close to a study's or a topic's (a typo, a letter dropped) gets "were you looking for".
+  const guessBox = document.querySelector('[data-notfound-guess]');
+  if (guessBox) {
+    const known = JSON.parse(document.querySelector('[data-notfound-known]').textContent);
+    const slug = decodeURIComponent(location.pathname).toLowerCase().split('/').filter(Boolean).pop() ?? '';
+    // Edit distance between two short strings, one row at a time.
+    const distance = (a, b) => {
+      let row = [...Array(b.length + 1).keys()];
+      for (let i = 1; i <= a.length; i++) {
+        const next = [i];
+        for (let j = 1; j <= b.length; j++) next[j] = Math.min(row[j] + 1, next[j - 1] + 1, row[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+        row = next;
+      }
+      return row[b.length];
+    };
+    const best = known.map(([id, href, label]) => ({ href, label, d: distance(slug, id) })).sort((a, b) => a.d - b.d)[0];
+    if (slug.length > 2 && best && best.d <= Math.max(2, Math.floor(slug.length / 4))) {
+      const a = guessBox.querySelector('a');
+      a.href = best.href;
+      a.textContent = best.label;
+      guessBox.hidden = false;
+    }
+  }
+
+  // Share: the system share sheet on touch devices that have one, else copy the address. Inside the quick look the
+  // address is the study's own, so the same code shares whichever study is showing.
+  const canShare = typeof navigator.share === 'function' && matchMedia('(pointer: coarse)').matches;
+  if (canShare || navigator.clipboard) {
+    for (const wrap of document.querySelectorAll('[data-share-wrap]')) wrap.hidden = false;
+    document.addEventListener('click', async (e) => {
+      const button = e.target.closest?.('[data-share]');
+      if (!button) return;
+      const url = location.origin + location.pathname;
+      if (canShare) return navigator.share({ title: document.title, url }).catch(() => {});
+      try {
+        await navigator.clipboard.writeText(url);
+        window.Xxd?.toast?.(button.dataset.copied, { within: button.closest('dialog') ?? undefined });
+      } catch {
+        // The clipboard can be blocked; the address bar still has the link.
+      }
+    });
+  }
+
   // Guess cards on a wall: pick a direction and the answer opens in place. Without this, it sits in a <details>.
+  // The guess is remembered, so the card shows its result on any later visit (the head script restores it).
   for (const card of document.querySelectorAll('.tile--guess')) {
-    const host = card.closest('[data-wall]');
     card.addEventListener('click', (e) => {
       const chosen = e.target.closest('[data-choice]');
       if (!chosen || card.dataset.result) return;
-      const ok = chosen.dataset.choice === card.dataset.answer;
-      card.dataset.result = ok ? 'right' : 'wrong';
-      card.closest('li').dataset.result = card.dataset.result;
-      chosen.setAttribute('aria-pressed', 'true');
-      for (const b of card.querySelectorAll('[data-choice]')) if (b.dataset.choice === card.dataset.answer) b.dataset.variant = 'primary';
-      card.querySelector('[data-quiz-result]').textContent = ok ? host.dataset.right : host.dataset.wrong;
-      card.querySelector('.tile__reveal').open = true;
+      const li = card.closest('li');
+      window.answerGuess(li, chosen.dataset.choice);
+      guessed(li.dataset.id, chosen.dataset.choice);
     });
   }
 
@@ -469,12 +592,19 @@
     const value = (name) => form.elements[name].value.trim();
     const loosen = empty.querySelector('[data-filter-loosen]');
     const plural = new Intl.PluralRules(document.documentElement.lang);
+    // "Only unread" hides the studies already opened. It is the reader's own view, so it stays out of the URL.
+    const unseen = document.querySelector('[data-unseen]');
+    let unread = false;
     const counted = (n) => fill(plural.select(n) === 'one' ? empty.dataset.one : empty.dataset.other, { count: n });
     // Whether a card passes every filter except `skip`, with `over` standing in for the current values.
     const matches = ({ el, text }, skip, over = {}) => {
       const v = (name) => (name in over ? over[name] : value(name));
       const words = skip === 'q' ? [] : normalize(v('q')).split(/\s+/).filter(Boolean);
-      return ['topic', 'grade', 'direction'].every((name) => name === skip || !v(name) || el.dataset[name] === v(name)) && words.every((w) => text.includes(w));
+      return (
+        !(unread && el.hasAttribute('data-seen')) &&
+        ['topic', 'grade', 'direction'].every((name) => name === skip || !v(name) || el.dataset[name] === v(name)) &&
+        words.every((w) => text.includes(w))
+      );
     };
     const label = (name) =>
       name === 'q'
@@ -556,6 +686,13 @@
         (name === 'grade' ? [...form.elements.grade.options].some((o) => o.value === v) : chips.some((c) => c.dataset.set === name && c.dataset.value === v));
       if (known) form.elements[name].value = v;
     }
+    unseen?.addEventListener('click', () => {
+      unread = !unread;
+      unseen.setAttribute('aria-pressed', String(unread));
+      apply();
+      toTop();
+    });
+    document.addEventListener('mine', () => unread && apply());
     form.addEventListener('input', apply);
     form.addEventListener('submit', (e) => e.preventDefault());
     // A hidden input's value is its default, so the form's reset leaves the chips' choices in place: clear them here.
@@ -635,6 +772,8 @@
       else if (how === 'replace') history.replaceState({ peek: li.dataset.id }, '', url.pathname);
       full.href = url.pathname;
       save.dataset.save = li.dataset.id;
+      markSeen(li.dataset.id);
+      window.restoreMine?.(li.parentNode);
       savedSync();
       const cards = order();
       const at = cards.indexOf(li);

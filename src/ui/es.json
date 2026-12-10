@@ -103,6 +103,8 @@
   "topic.overview.title": "Qué encontraron los estudios",
   "topic.overview.strongest": "La evidencia más sólida",
   "topic.overview.myths": "Afirmaciones populares verificadas: {count}",
+  "topics.lead": "Diez temas, cada uno una pregunta concreta. Mira cómo salieron los estudios de cada tema y entra para ver los detalles.",
+  "topics.all": "Ver los {count} estudios",
 
   "study.takeaway": "Qué puedes hacer",
   "study.why.title": "Cómo lo sabemos",
@@ -166,6 +168,7 @@
   "quiz.share": "Copiar resultado",
   "quiz.copied": "Copiado",
   "quiz.share.text": "Adiviné qué encontró la investigación en Vivir más tiempo y acerté {right} de {total}. Pruébalo: {url}",
+  "quiz.history": "Llevas {n} adivinadas y {right} acertadas. Primero salen las nuevas.",
 
   "saved.title": "Mi lista",
   "saved.description": "Guarda los estudios que te resulten útiles y vuelve a ellos cuando quieras. La lista se queda en el navegador de este dispositivo.",
@@ -186,6 +189,14 @@
   "saved.toast.open": "Ver",
   "saved.toast.removed": "Quitado de mi lista",
   "saved.toast.undo": "Deshacer",
+  "share.label": "Compartir",
+  "share.copied": "Enlace copiado",
+  "seen.mark": "Leído",
+  "seen.count": "Leídos: {count}",
+  "seen.unseen": "Solo no leídos",
+  "history.text": "Este dispositivo también recuerda qué estudios has leído y cuáles has adivinado, para marcarlos en los muros y preguntarte primero los nuevos. Se queda en este navegador.",
+  "history.clear": "Borrar este historial",
+  "history.cleared": "Borrado",
   "saved.toast.kept": "Guardado en mi lista",
 
   "studies.title": "Todos los estudios",
@@ -206,6 +217,8 @@
 
   "notfound.title": "No encontramos esta página",
   "notfound.text": "Puede que la dirección esté mal escrita o que la página se haya movido. Sigue desde una de las páginas o temas de abajo.",
+  "notfound.guess": "¿Buscabas este?",
+  "notfound.go": "Buscar",
 
   "about.title": "Acerca de este sitio",
   "about.lead": "Este sitio convierte las verificaciones de estudios de HowToLiveLonger en páginas que puedes leer por tema. El contenido médico y la conclusión sobre cada afirmación proceden sin cambios de ese proyecto. Este sitio redacta la pregunta, la respuesta y la explicación en lenguaje sencillo de cada página a partir de los datos del proyecto, y pueden simplificarlo. Cada página conserva el texto completo del proyecto en «¿Quieres ver los datos originales?».",

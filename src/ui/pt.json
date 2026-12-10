@@ -103,6 +103,8 @@
   "topic.overview.title": "O que os estudos encontraram",
   "topic.overview.strongest": "A evidência mais forte",
   "topic.overview.myths": "Afirmações populares verificadas: {count}",
+  "topics.lead": "Dez temas, cada um uma pergunta concreta. Veja como saíram os estudos de cada tema e abra-o para os detalhes.",
+  "topics.all": "Ver os {count} estudos",
 
   "study.takeaway": "O que você pode fazer",
   "study.why.title": "Como sabemos disso",
@@ -166,6 +168,7 @@
   "quiz.share": "Copiar resultado",
   "quiz.copied": "Copiado",
   "quiz.share.text": "Adivinhei o que a pesquisa encontrou no Viver Mais e acertei {right} de {total}. Experimente: {url}",
+  "quiz.history": "Você já chutou {n} e acertou {right}. As perguntas novas vêm primeiro.",
 
   "saved.title": "Minha lista",
   "saved.description": "Guarde os estudos que achar úteis e volte a eles depois. A lista fica no navegador deste aparelho.",
@@ -186,6 +189,14 @@
   "saved.toast.open": "Ver",
   "saved.toast.removed": "Removido da minha lista",
   "saved.toast.undo": "Desfazer",
+  "share.label": "Compartilhar",
+  "share.copied": "Link copiado",
+  "seen.mark": "Lido",
+  "seen.count": "Lidos: {count}",
+  "seen.unseen": "Só os não lidos",
+  "history.text": "Este dispositivo também lembra quais estudos você leu e quais chutou, para marcá-los nos murais e fazer primeiro as perguntas novas. Fica só neste navegador.",
+  "history.clear": "Apagar este histórico",
+  "history.cleared": "Apagado",
   "saved.toast.kept": "Guardado na minha lista",
 
   "studies.title": "Todos os estudos",
@@ -206,6 +217,8 @@
 
   "notfound.title": "Página não encontrada",
   "notfound.text": "O endereço pode estar errado, ou a página mudou de lugar. Continue por uma das páginas ou dos temas abaixo.",
+  "notfound.guess": "Você procurava este?",
+  "notfound.go": "Pesquisar",
 
   "about.title": "Sobre este site",
   "about.lead": "Este site transforma as verificações de pesquisas do HowToLiveLonger em páginas organizadas por tema. O conteúdo médico e a conclusão sobre cada afirmação vêm sem alterações desse projeto. Este site escreve a pergunta, a resposta e a explicação em linguagem simples de cada página a partir dos dados do projeto, podendo simplificá-los. Cada página mantém o texto completo do projeto em “Quer ver os dados originais?”.",

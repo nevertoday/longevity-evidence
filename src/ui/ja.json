@@ -103,6 +103,8 @@
   "topic.overview.title": "研究でわかったこと",
   "topic.overview.strongest": "最も強いエビデンス",
   "topic.overview.myths": "検証されたよくある説：{count}件",
+  "topics.lead": "10 のテーマ。それぞれが具体的な問いです。テーマごとに研究の結論がどう分かれたかを見てから、開いて詳しく読めます。",
+  "topics.all": "{count} 件の研究をすべて見る",
 
   "study.takeaway": "あなたにできること",
   "study.why.title": "そう言える理由",
@@ -166,6 +168,7 @@
   "quiz.share": "結果をコピー",
   "quiz.copied": "コピーしました",
   "quiz.share.text": "「もっと長生き」で研究の結論を当てるクイズに挑戦、{total} 問中 {right} 問正解でした。あなたもどうぞ：{url}",
+  "quiz.history": "これまで {n} 問に答えて {right} 問正解。まだの問題から出します。",
 
   "saved.title": "マイリスト",
   "saved.description": "役に立った研究を保存して、あとで見返せます。リストはこの端末のブラウザの中だけに残ります。",
@@ -186,6 +189,14 @@
   "saved.toast.open": "見る",
   "saved.toast.removed": "リストから外しました",
   "saved.toast.undo": "元に戻す",
+  "share.label": "共有",
+  "share.copied": "リンクをコピーしました",
+  "seen.mark": "読んだ",
+  "seen.count": "読んだ研究：{count}",
+  "seen.unseen": "未読だけ",
+  "history.text": "この端末は、読んだ研究と答えた問題も覚えています。ウォールに印を付け、まだの問題から出すためです。このブラウザーの中だけに保存されます。",
+  "history.clear": "記録を消す",
+  "history.cleared": "消しました",
   "saved.toast.kept": "マイリストに保存しました",
 
   "studies.title": "すべての研究",
@@ -206,6 +217,8 @@
 
   "notfound.title": "ページが見つかりません",
   "notfound.text": "アドレスが間違っているか、ページが移動した可能性があります。下のページやテーマから続けてご覧ください。",
+  "notfound.guess": "お探しはこちらですか？",
+  "notfound.go": "検索",
 
   "about.title": "このサイトについて",
   "about.lead": "このサイトは、HowToLiveLonger による研究検証をテーマ別に読めるページへまとめたものです。医学的な内容と各主張への判定は、同プロジェクトから変更せずに引き継いでいます。各ページのわかりやすい質問・回答・解説は同プロジェクトのデータをもとにこのサイトで作成しており、内容を簡略化している場合があります。どのページにも「元のデータを見ますか？」の中に同プロジェクトの全文を残しています。",

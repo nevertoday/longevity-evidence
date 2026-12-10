@@ -103,6 +103,8 @@
   "topic.overview.title": "Was die Studien fanden",
   "topic.overview.strongest": "Stärkste Evidenz",
   "topic.overview.myths": "Geprüfte verbreitete Aussagen: {count}",
+  "topics.lead": "Zehn Themen, jedes eine konkrete Frage. Sehen Sie, wie die Studien je Thema ausgefallen sind, und öffnen Sie es für die Details.",
+  "topics.all": "Alle {count} Studien ansehen",
 
   "study.takeaway": "Was Sie tun können",
   "study.why.title": "Woher wir das wissen",
@@ -166,6 +168,7 @@
   "quiz.share": "Ergebnis kopieren",
   "quiz.copied": "Kopiert",
   "quiz.share.text": "Ich habe bei Länger leben geraten, was die Forschung fand, und {right} von {total} richtig. Probieren Sie es: {url}",
+  "quiz.history": "Bisher {n} geraten, {right} richtig. Neue Fragen kommen zuerst.",
 
   "saved.title": "Meine Liste",
   "saved.description": "Speichern Sie Studien, die Ihnen nützen, und finden Sie sie später wieder. Die Liste bleibt im Browser dieses Geräts.",
@@ -186,6 +189,14 @@
   "saved.toast.open": "Ansehen",
   "saved.toast.removed": "Aus meiner Liste entfernt",
   "saved.toast.undo": "Rückgängig",
+  "share.label": "Teilen",
+  "share.copied": "Link kopiert",
+  "seen.mark": "Gelesen",
+  "seen.count": "Gelesen: {count}",
+  "seen.unseen": "Nur ungelesene",
+  "history.text": "Dieses Gerät merkt sich auch, welche Studien Sie gelesen und welche Sie geraten haben, um sie auf den Wänden zu markieren und neue Fragen zuerst zu stellen. Das bleibt in diesem Browser.",
+  "history.clear": "Verlauf löschen",
+  "history.cleared": "Gelöscht",
   "saved.toast.kept": "In meiner Liste gespeichert",
 
   "studies.title": "Alle Studien",
@@ -206,6 +217,8 @@
 
   "notfound.title": "Seite nicht gefunden",
   "notfound.text": "Die Adresse ist vielleicht falsch geschrieben, oder die Seite wurde verschoben. Lesen Sie über eine der Seiten oder eines der Themen unten weiter.",
+  "notfound.guess": "Suchten Sie diese?",
+  "notfound.go": "Suchen",
 
   "about.title": "Über diese Seite",
   "about.lead": "Diese Website bereitet die Studienprüfungen von HowToLiveLonger als nach Themen geordnete Seiten auf. Die medizinischen Inhalte und die Bewertung jeder Aussage stammen unverändert aus diesem Projekt. Die verständlichen Fragen, Antworten und Erklärungen auf jeder Seite wurden aus den Daten des Projekts verfasst und können vereinfachen. Auf jeder Seite bleibt der vollständige Text des Projekts unter „Möchten Sie die Rohdaten sehen?“ erhalten.",
