@@ -9,6 +9,7 @@ html {
   /* Card grids use the desktop width; long reading text keeps the kit's reading measure (--read-width). */
   --site-wide: calc(var(--space-8) * 44);
   --rail-w: calc(var(--space-8) * 7.5);
+  --rail-mini: calc(var(--space-8) + var(--space-6));
   --site-col: calc(var(--site-wide) + 2 * var(--site-gutter));
   --section-gap: calc(var(--space-8) + var(--space-4));
   --story-gap: calc(var(--space-8) + var(--space-2));
@@ -105,6 +106,7 @@ html {
 
 .site-rail__list {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-0-5);
   margin: 0;
   padding: 0;
@@ -211,7 +213,8 @@ html {
     flex-direction: column;
     height: 100dvh;
     overflow-y: auto;
-    padding: var(--space-5) var(--space-3) var(--space-6);
+    overflow-x: hidden;
+    padding: var(--space-5) var(--space-1-5) 0;
     border-bottom: 0;
     border-inline-end: 1px solid var(--line);
     scrollbar-width: thin;
@@ -240,6 +243,174 @@ html {
 
   .site-tabs {
     display: none;
+  }
+
+  /* Taller than the screen, the rail scrolls; nothing in it is squeezed, and the collapse button stays at the bottom. */
+  .site-side > * {
+    flex-shrink: 0;
+  }
+
+  .js .site-side__foot {
+    position: sticky;
+    bottom: calc(var(--space-4) * -1);
+    display: block;
+    margin-top: auto;
+    padding-block: var(--space-4);
+    background: var(--bg);
+  }
+}
+
+/* Collapsing the side rail. The reader's choice is restored by the head script before the first paint (html.rail-collapsed).
+   Collapsed, the rail is a column of icons; resting the pointer on it, or tabbing into it, lays the full rail over the page
+   (data-peek) without moving the page. Every icon keeps the same place in all three states, and names, counts and the
+   brand only fade, so opening it over the page is not a layout shift. */
+
+.site-side__foot {
+  display: none;
+}
+
+.site-brand__mark {
+  display: none;
+}
+
+.site-rail-toggle {
+  width: 100%;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  text-align: start;
+}
+
+.site-rail-toggle > span {
+  flex: 1;
+  min-width: 0;
+  white-space: nowrap;
+}
+
+.site-rail-toggle__key {
+  flex: none;
+  min-width: var(--space-5);
+  height: var(--space-5);
+  padding-inline: var(--space-1);
+  border: 1px solid var(--line-control);
+  border-radius: var(--r-xs);
+  color: var(--muted);
+  font: var(--text-xs) / calc(var(--space-5) - 2px) var(--font-mono);
+  text-align: center;
+}
+
+@media (hover: none) {
+  .site-rail-toggle__key {
+    display: none;
+  }
+}
+
+/* One icon per state. Specific enough to beat the icon placeholder rule (.js i[data-xxd-icon]) before the kit hydrates. */
+.site-side .site-rail-toggle .site-rail-toggle__open,
+.rail-collapsed .site-side .site-rail-toggle .site-rail-toggle__close {
+  display: none;
+}
+
+.rail-collapsed .site-side .site-rail-toggle .site-rail-toggle__open {
+  display: inline-block;
+}
+
+[dir='rtl'] .site-rail-toggle > svg {
+  scale: -1 1;
+}
+
+@media (min-width: 1024px) {
+  .rail-collapsed .site {
+    grid-template-columns: var(--rail-mini) minmax(0, 1fr);
+  }
+
+  .rail-collapsed .site-brand {
+    grid-template-areas: 'name' 'tagline';
+  }
+
+  .rail-collapsed .site-brand__mark {
+    display: block;
+    grid-area: name;
+    width: var(--space-5);
+    font: var(--weight-strong) var(--text-xl) / var(--leading-lg) var(--font-body);
+    text-align: center;
+  }
+
+  .rail-collapsed .site-brand__name {
+    grid-area: name;
+  }
+
+  .rail-collapsed .site-brand__tagline {
+    grid-area: tagline;
+    white-space: nowrap;
+  }
+
+  .rail-collapsed .site-tools {
+    flex-direction: column;
+    align-items: flex-start;
+    margin-inline-start: calc(var(--space-1-5) * -1);
+  }
+
+  .rail-collapsed .site-rail__item > span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  /* The "topics" heading shrinks to a short line in the icon column; the words return over it when the rail opens. */
+  .rail-collapsed .site-rail__label {
+    position: relative;
+    white-space: nowrap;
+  }
+
+  .rail-collapsed .site-rail__label::before {
+    content: '';
+    position: absolute;
+    inset-block-start: 50%;
+    inset-inline-start: calc(var(--space-3) - 2px);
+    width: var(--space-6);
+    height: 1px;
+    background: var(--line-strong);
+  }
+
+  /* What fades: everything but the icons, all driven by two variables the open state resets. */
+  .rail-collapsed .site-side:not([data-peek]) {
+    --rail-fade: 0;
+    --rail-slide: calc(var(--space-1) * -1);
+  }
+
+  [dir='rtl'].rail-collapsed .site-side:not([data-peek]) {
+    --rail-slide: var(--space-1);
+  }
+
+  .rail-collapsed :is(.site-brand__name, .site-brand__tagline, .site-rail__item > span, .site-rail-toggle__key, .site-lang__trigger > span) {
+    opacity: var(--rail-fade, 1);
+    transform: translateX(var(--rail-slide, 0));
+    transition:
+      opacity var(--motion-quick) ease,
+      transform var(--motion-quick) var(--ease-out-expo);
+  }
+
+  .rail-collapsed .site-side:not([data-peek]) .site-rail__label {
+    color: transparent;
+  }
+
+  .rail-collapsed .site-side[data-peek] .site-brand__mark,
+  .rail-collapsed .site-side[data-peek] .site-rail__label::before {
+    opacity: 0;
+  }
+
+  .rail-collapsed .site-side[data-peek] {
+    z-index: var(--z-dock);
+    width: var(--rail-w);
+    box-shadow: var(--shadow-popover);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rail-collapsed .site-side *,
+  .rail-collapsed .site-side *::before {
+    transition: none !important;
   }
 }
 

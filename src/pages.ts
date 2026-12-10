@@ -257,12 +257,13 @@ type WallOpts = { topics: boolean };
 // A filterable wall of cards. The controls render on the server, so they take their place before site.js runs; without
 // JS a <noscript> style hides them and every card stays a link. site.js lays the cards out as a masonry and opens a
 // card's study as a quick look over the wall.
+// The head script also restores a collapsed side rail before the first paint, so the page never shows the wide rail first.
 // The wall packs itself as the parser reaches its end, before the first paint, so a reader never sees cards jump into
 // their columns. The page's CSS is loaded by then (it blocks scripts) and every icon's box is reserved, so each card's
 // height is final. A filter in the URL changes which cards show, so then site.js packs once it has applied it, and the
 // wall stays hidden until then. site.js packs again with the same function whenever a card changes size. It times the
 // layout it has to flush first (whatever changed the page since the last frame) apart from its own reads and writes.
-const PACK_SCRIPT = `document.documentElement.classList.add('js');window.packWall=function(w){performance.mark('pack-start');w.offsetHeight;performance.mark('pack-laid');performance.measure('pack-layout','pack-start','pack-laid');var g=parseFloat(getComputedStyle(w).columnGap)||0,c=[].filter.call(w.children,function(l){return!l.hidden}),s=c.map(function(l){return Math.ceil((l.getBoundingClientRect().height+g)/4)});c.forEach(function(l,i){var v='span '+s[i];l.style.gridRowEnd!==v&&(l.style.gridRowEnd=v)});w.dataset.packed='';performance.measure('pack','pack-laid')}`;
+const PACK_SCRIPT = `document.documentElement.classList.add('js');try{localStorage.getItem('healthy-rail')==='collapsed'&&document.documentElement.classList.add('rail-collapsed')}catch(e){}window.packWall=function(w){performance.mark('pack-start');w.offsetHeight;performance.mark('pack-laid');performance.measure('pack-layout','pack-start','pack-laid');var g=parseFloat(getComputedStyle(w).columnGap)||0,c=[].filter.call(w.children,function(l){return!l.hidden}),s=c.map(function(l){return Math.ceil((l.getBoundingClientRect().height+g)/4)});c.forEach(function(l,i){var v='span '+s[i];l.style.gridRowEnd!==v&&(l.style.gridRowEnd=v)});w.dataset.packed='';performance.measure('pack','pack-laid')}`;
 const PACK_NOW = raw(`<script>/[?&](q|topic|grade|direction)=/.test(location.search)||packWall(document.currentScript.previousElementSibling)</script>`);
 
 function wall(ctx: Ctx, tiles: readonly Tile[], opts: WallOpts): Html {
@@ -930,9 +931,9 @@ ${head(base, title, c.description, indexed && { url: pageUrl(locale.code, indexe
 </head>
 <body class="xxd-page site" data-saved-key="${SAVED_KEY}">
 <a class="xxd-sr-only-focusable" href="#main">${t('skip')}</a>
-<div class="site-side">
+<div class="site-side" id="site-side">
 <div class="site-top">
-<a class="site-brand" href="${link(ctx, { kind: 'home' })}"${attr('aria-current', page.kind === 'home' ? 'page' : null)}><span class="site-brand__name">${t('site.name')}</span><span class="site-brand__tagline">${t('site.tagline', { count: up.studies.length })}</span></a>
+<a class="site-brand" href="${link(ctx, { kind: 'home' })}"${attr('aria-current', page.kind === 'home' ? 'page' : null)}><span class="site-brand__mark" aria-hidden="true">${[...t('site.name')][0]}</span><span class="site-brand__name">${t('site.name')}</span><span class="site-brand__tagline">${t('site.tagline', { count: up.studies.length })}</span></a>
 <div class="site-tools">
 <a class="xxd-btn site-saved" data-size="sm" data-variant="ghost" data-icon-only href="${link(ctx, { kind: 'saved' })}" data-saved-link aria-label="${t('saved.title')}" data-label="${t('saved.link', { count: '{count}' })}" data-tooltip="${t('saved.title')}"${attr('aria-current', page.kind === 'saved' ? 'page' : null)}><i data-xxd-icon="Bookmark" data-size="16"></i><span class="site-saved__count" data-saved-badge hidden></span></a>
 <nav class="site-lang" aria-label="${t('lang.label')}">
@@ -957,6 +958,7 @@ ${head(base, title, c.description, indexed && { url: pageUrl(locale.code, indexe
     return html`<li><a class="site-rail__item"${attr('data-within', within ? '' : null)} href="${link(ctx, { kind: 'topic', topic })}"${attr('aria-current', here ? 'page' : null)}>${icon(TOPIC_ICON[topic], 20)}<span>${t(`topic.${topic}` as const)}</span><span class="site-rail__n">${up.studies.filter((s) => s.topic === topic).length}</span></a></li>`;
   })}</ul>
 </nav>
+<div class="site-side__foot"><button class="site-rail__item site-rail-toggle" type="button" data-rail-toggle aria-controls="site-side" aria-keyshortcuts="[" data-collapse="${t('rail.collapse')}" data-expand="${t('rail.expand')}"><i class="site-rail-toggle__close" data-xxd-icon="PanelLeftClose" data-size="20"></i><i class="site-rail-toggle__open" data-xxd-icon="PanelLeftOpen" data-size="20"></i><span data-rail-label>${t('rail.collapse')}</span><kbd class="site-rail-toggle__key" aria-hidden="true">[</kbd></button></div>
 </div>
 <div class="site-body">
 <main id="main" class="site-main" tabindex="-1">

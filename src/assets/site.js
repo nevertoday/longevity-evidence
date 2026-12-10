@@ -381,6 +381,78 @@
 
   const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
 
+  // The side rail on wide screens. The reader's choice, expanded (the default) or collapsed, is kept per device; the head
+  // script already applied it before the first paint. Collapsed, the rail opens over the page while a mouse or pen rests
+  // on it for 150 ms or the keyboard is in it, and closes when they leave or on Esc. A menu open inside it keeps it open.
+  const side = document.querySelector('.site-side');
+  const railToggle = document.querySelector('[data-rail-toggle]');
+  if (side && railToggle) {
+    const RAIL = 'healthy-rail';
+    const root = document.documentElement;
+    const wide = matchMedia('(min-width: 1024px)');
+    const label = railToggle.querySelector('[data-rail-label]');
+    let peek = 'none';
+    let timer = 0;
+    const collapsed = () => root.classList.contains('rail-collapsed');
+    const setPeek = (next) => {
+      clearTimeout(timer);
+      peek = wide.matches && collapsed() ? next : 'none';
+      side.toggleAttribute('data-peek', peek !== 'none');
+    };
+    const render = () => {
+      label.textContent = collapsed() ? railToggle.dataset.expand : railToggle.dataset.collapse;
+      setPeek('none');
+    };
+    const choose = (shut) => {
+      root.classList.toggle('rail-collapsed', shut);
+      try {
+        if (shut) localStorage.setItem(RAIL, 'collapsed');
+        else localStorage.removeItem(RAIL);
+      } catch {}
+      render();
+    };
+    const holding = () => side.matches(':hover') || side.querySelector('details[open]') || side.contains(document.activeElement && document.querySelector(':focus-visible'));
+    railToggle.addEventListener('click', () => choose(!collapsed()));
+    // [ toggles it, as in many apps; not while typing or with a dialog open.
+    document.addEventListener('keydown', (e) => {
+      if (e.key !== '[' || e.metaKey || e.ctrlKey || e.altKey || !wide.matches || document.querySelector('dialog[open]')) return;
+      if (e.target.closest?.('input, textarea, select, [contenteditable]')) return;
+      e.preventDefault();
+      choose(!collapsed());
+    });
+    side.addEventListener('pointerenter', (e) => {
+      if (e.pointerType === 'touch' || !collapsed() || peek !== 'none') return;
+      clearTimeout(timer);
+      timer = setTimeout(() => setPeek('hover'), 150);
+    });
+    side.addEventListener('pointerleave', () => {
+      clearTimeout(timer);
+      if (peek === 'hover' && !side.querySelector('details[open]') && !side.contains(document.querySelector(':focus-visible'))) setPeek('none');
+    });
+    side.addEventListener('focusin', () => {
+      if (collapsed() && side.contains(document.querySelector(':focus-visible'))) setPeek('focus');
+    });
+    side.addEventListener('focusout', () =>
+      setTimeout(() => {
+        if (!side.contains(document.activeElement) && !side.matches(':hover') && !side.querySelector('details[open]')) setPeek('none');
+      }),
+    );
+    side.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && peek !== 'none' && !side.querySelector('details[open]')) setPeek('none');
+    });
+    side.addEventListener('toggle', (e) => {
+      if (!e.target.open && !holding()) setPeek('none');
+    }, true);
+    addEventListener('storage', (e) => {
+      if (e.key === RAIL) {
+        root.classList.toggle('rail-collapsed', e.newValue === 'collapsed');
+        render();
+      }
+    });
+    wide.addEventListener('change', render);
+    render();
+  }
+
   // Wall filters: topic and direction chips, a strength menu and a search box, all in the URL so a filtered wall can be
   // shared and survives a reload. Each chip counts what it would show with the other filters as they are.
   const form = document.querySelector('[data-filter]');

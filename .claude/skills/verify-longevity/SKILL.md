@@ -5,7 +5,7 @@ description: Drive the 活得更久 / Live Longer static site (longevity.xiaoxia
 
 # Verify the Live Longer site
 
-The site is static. `npm run build` writes 633 indexed pages and 8 unindexed saved-list pages in 8 languages to `dist/`, and Cloudflare Workers static assets serves them (`wrangler.jsonc`). There is no login, no database and no server code; the saved list lives in the reader's localStorage. Readers do thirteen things, and each has a journey in `journeys/` and a recipe in `features/`.
+The site is static. `npm run build` writes 633 indexed pages and 8 unindexed saved-list pages in 8 languages to `dist/`, and Cloudflare Workers static assets serves them (`wrangler.jsonc`). There is no login, no database and no server code; the saved list lives in the reader's localStorage. Readers do fourteen things, and each has a journey in `journeys/` and a recipe in `features/`.
 
 The helper `drive.ts` does everything: it checks the build, starts one `wrangler dev` and one headless Chrome, plays a journey, saves evidence and stops both. Run every command from the repo root.
 
@@ -48,9 +48,10 @@ A journey is JSON: `{ "name": "...", "steps": [ ... ] }`. Steps run in order:
 | --- | --- |
 | `{ "go": "/zh/", "width": 390, "scheme": "light", "acceptLanguage": "zh-CN", "noScript": false, "expectStatus": 200, "cpu": 4, "slow": true }` | Navigate like a reader. Width 390 is a phone and 1440 a desktop. The defaults are 390, light and `zh-CN,zh;q=0.9`. `cpu` slows the CPU by that factor; `slow` emulates slow 4G (150 ms, 1.6 Mbps) with the cache off. |
 | `{ "click": "<css>", "text": "<visible text>", "nav": true }` | A real mouse press and release at the first line box of the first match. `text` picks the match by its visible label. `nav` waits for the next page load. |
+| `{ "hover": "<css>" }` | Move the mouse to the centre of the first match and leave it there. |
 | `{ "type": "<css>", "text": "咖啡" }` | Focus the field, select its contents and type over them. |
 | `{ "choose": "<css select>", "value": "drinking" }` | Pick a `<select>` option by value. See the Gotchas in `features/README.md`. |
-| `{ "press": "Escape" }` | Escape, Enter, Tab, ArrowDown, ArrowUp, ArrowLeft, ArrowRight, Space or Slash. |
+| `{ "press": "Escape" }` | Escape, Enter, Tab, ArrowDown, ArrowUp, ArrowLeft, ArrowRight, Space, Slash or BracketLeft. |
 | `{ "waitFor": "<js>", "timeout": 5000 }` | Wait until the expression is truthy. |
 | `{ "expect": "<js>", "label": "..." }` | Fail the step unless the expression is truthy. |
 | `{ "read": "<js>", "label": "..." }` | Record a value in the log without judging it. |

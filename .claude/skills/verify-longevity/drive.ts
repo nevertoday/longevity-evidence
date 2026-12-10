@@ -22,9 +22,10 @@ const PIDS = join(EVIDENCE, 'pids.json');
 type Step =
   | { go: string; width?: 390 | 1440; scheme?: 'light' | 'dark'; acceptLanguage?: string; noScript?: boolean; expectStatus?: number; cpu?: number; slow?: boolean } // cpu: CPU slowdown factor (4 = a mid-range phone); slow: Lighthouse's slow 4G (150 ms, 1.6 Mbps down)
   | { click: string; text?: string; nav?: boolean } // real mouse press and release at the centre of the first match (whose visible text is `text`, if given)
+  | { hover: string } // move the mouse to the centre of the first match and leave it there
   | { type: string; text: string } // focus the field, select what is in it, and type over it
   | { choose: string; value: string } // pick an <select> option (see Gotchas in features/README.md)
-  | { press: 'Escape' | 'Enter' | 'Tab' | 'ArrowDown' | 'ArrowUp' | 'ArrowLeft' | 'ArrowRight' | 'Space' | 'Slash' }
+  | { press: 'Escape' | 'Enter' | 'Tab' | 'ArrowDown' | 'ArrowUp' | 'ArrowLeft' | 'ArrowRight' | 'Space' | 'Slash' | 'BracketLeft' }
   | { waitFor: string; timeout?: number } // a JS expression that becomes truthy
   | { expect: string; label: string } // a JS expression that must be truthy now
   | { read: string; label: string } // record a JS expression's value
@@ -241,7 +242,7 @@ async function run(file: string, keepGoing: boolean) {
       if (box === 'hidden') throw new Error(`${selector} is not visible`);
       return box as { x: number; y: number };
     };
-    const KEYS: Record<string, [string, number]> = { Escape: ['Escape', 27], Enter: ['Enter', 13], Tab: ['Tab', 9], ArrowDown: ['ArrowDown', 40], ArrowUp: ['ArrowUp', 38], ArrowLeft: ['ArrowLeft', 37], ArrowRight: ['ArrowRight', 39], Space: ['Space', 32], Slash: ['/', 191] };
+    const KEYS: Record<string, [string, number]> = { Escape: ['Escape', 27], Enter: ['Enter', 13], Tab: ['Tab', 9], ArrowDown: ['ArrowDown', 40], ArrowUp: ['ArrowUp', 38], ArrowLeft: ['ArrowLeft', 37], ArrowRight: ['ArrowRight', 39], Space: ['Space', 32], Slash: ['/', 191], BracketLeft: ['[', 219] };
 
     await send('Page.enable');
     await send('Network.enable');
@@ -275,6 +276,10 @@ async function run(file: string, keepGoing: boolean) {
           for (const type of ['mousePressed', 'mouseReleased']) await send('Input.dispatchMouseEvent', { type, x, y, button: 'left', clickCount: 1 });
           if (step.nav) await loaded(since);
           else await sleep(300);
+        } else if ('hover' in step) {
+          const { x, y } = await centre(step.hover);
+          await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x, y });
+          await sleep(300);
         } else if ('type' in step) {
           await evaluate(`(() => { const f = document.querySelector(${JSON.stringify(step.type)}); f.focus(); f.select(); })()`);
           await send('Input.insertText', { text: step.text });
@@ -288,7 +293,7 @@ async function run(file: string, keepGoing: boolean) {
         } else if ('press' in step) {
           const [key, code] = KEYS[step.press]!;
           // Enter and Space need their text on keyDown, or Chrome never submits the form or presses the button.
-          const text = key === 'Enter' ? '\r' : key === 'Space' ? ' ' : key === '/' ? '/' : undefined;
+          const text = key === 'Enter' ? '\r' : key === 'Space' ? ' ' : key === '/' || key === '[' ? key : undefined;
           for (const type of ['keyDown', 'keyUp'])
             await send('Input.dispatchKeyEvent', { type, key: key === 'Space' ? ' ' : key, code: step.press, windowsVirtualKeyCode: code, ...(type === 'keyDown' && text ? { text } : {}) });
           await sleep(200);

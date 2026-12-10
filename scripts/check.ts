@@ -299,9 +299,12 @@ for (const file of pages) {
   const text = readFileSync(join('dist', file), 'utf8');
   const rail = /<nav class="site-rail"[\s\S]*?<\/nav>/.exec(text)?.[0] ?? '';
   const tabs = /<nav class="site-tabs"[\s\S]*?<\/nav>/.exec(text)?.[0] ?? '';
-  const railLinks = rail.match(/class="site-rail__item"/g)?.length ?? 0;
+  const railLinks = rail.match(/<a class="site-rail__item"/g)?.length ?? 0;
   const tabLinks = tabs.match(/class="site-tabs__item"/g)?.length ?? 0;
   if (railLinks !== 15 || tabLinks !== 4) problems.push(`dist/${file}: side rail has ${railLinks} links and tab bar ${tabLinks}, expected 15 and 4`);
+  const toggle = /<button class="site-rail__item site-rail-toggle"[^>]*>/.exec(text)?.[0] ?? '';
+  if ((text.match(/ data-rail-toggle[ >]/g)?.length ?? 0) !== 1 || !/data-collapse="[^"]+"/.test(toggle) || !/data-expand="[^"]+"/.test(toggle))
+    problems.push(`dist/${file}: expected one side-rail toggle with both labels`);
   if ((rail.match(/aria-current="page"/g)?.length ?? 0) > 1) problems.push(`dist/${file}: more than one current page in the side rail`);
   navPages++;
 }
@@ -335,7 +338,7 @@ console.log(`explain review: ${ENABLED_LOCALES.map((l) => `${l.code} ${EXPLAIN_S
 console.log(`direction: every study page shows its tag (${DIRECTIONS.map((d) => `${d} ${up.studies.filter((s) => s.direction === d).length}`).join(', ')})`);
 console.log(`walls: ${wallCards} cards each carry their study's topic, grade and direction, link to its page and show only its tag; every home wall shows all ${up.studies.length} (${homeCounts.join(', ')})`);
 console.log(`quick look: every study page has one [data-peek] part with its <h1> and answer`);
-console.log(`nav: ${navPages} pages have the side rail (5 sections, 10 topics) and the 4-tab phone bar`);
+console.log(`nav: ${navPages} pages have the side rail (5 sections, 10 topics, one collapse button with both labels) and the 4-tab phone bar`);
 console.log(`size: ${sizes.join(', ')}`);
 console.log(`ui: src/ui/{${ENABLED_LOCALES.map((l) => l.code).join(',')}}.json have every key and placeholder of zh.json, and no value starts with TODO`);
 console.log(`pages: ${pages.length} HTML files, ${links} internal links and assets resolve`);

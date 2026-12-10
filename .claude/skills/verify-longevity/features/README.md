@@ -39,6 +39,7 @@ Each feature file starts with an H1 title and one paragraph describing the reade
 ## Features
 
 - [Browse the site](./browse.md) covers the side rail and tab bar, home → topic (with its overview) → study and the breadcrumb back.
+- [Collapse the side rail](./rail.md) covers the bottom-left button, the `[` key, the remembered choice, the icon column, opening it over the page by hover or keyboard, Arabic and no-JS.
 - [The card wall](./wall.md) covers the masonry packing, DOM order, guess cards and the no-JS grid.
 - [Quick look](./peek.md) covers opening a study over the wall, its URL and history, stepping, prefetch, saving and closing.
 - [Speed and stability](./perf.md) covers layout shift, packing, quick-look time and DOM size against their budgets.

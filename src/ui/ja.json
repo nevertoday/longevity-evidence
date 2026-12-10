@@ -6,6 +6,8 @@
   "nav.label": "サイトナビゲーション",
   "nav.home": "見つける",
   "nav.topics": "テーマ",
+  "rail.collapse": "サイドバーをたたむ",
+  "rail.expand": "開いたままにする",
   "nav.myths": "よくある説",
   "nav.studies": "すべての研究",
   "nav.about": "このサイトについて",

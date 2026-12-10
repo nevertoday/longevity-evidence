@@ -1,0 +1,268 @@
+{
+  "name": "rail",
+  "steps": [
+    {
+      "go": "/zh/",
+      "width": 1440
+    },
+    {
+      "expect": "Math.round(document.querySelector('.site-side').getBoundingClientRect().width) === 240 && !document.documentElement.classList.contains('rail-collapsed')",
+      "label": "default: the rail is open, 240 px"
+    },
+    {
+      "expect": "document.querySelector('[data-rail-label]').textContent === '收起侧栏' && document.querySelector('[data-rail-toggle]').getAttribute('aria-keyshortcuts') === '['",
+      "label": "the button at the bottom says 收起侧栏 and names its key"
+    },
+    {
+      "expect": "document.querySelector('[data-rail-toggle]').getBoundingClientRect().bottom > innerHeight - 80",
+      "label": "the button sits at the bottom of the rail"
+    },
+    {
+      "read": "Math.round(document.querySelector('.site-rail__item svg').getBoundingClientRect().left)",
+      "label": "icon x, open"
+    },
+    {
+      "shot": "open-1440",
+      "viewport": true
+    },
+    {
+      "click": "[data-rail-toggle]"
+    },
+    {
+      "expect": "Math.round(document.querySelector('.site-side').getBoundingClientRect().width) === 56 && localStorage.getItem('healthy-rail') === 'collapsed' && document.querySelector('[data-rail-label]').textContent === '固定展开'",
+      "label": "collapsed: 56 px, remembered, the button now says 固定展开"
+    },
+    {
+      "read": "Math.round(document.querySelector('.site-rail__item svg').getBoundingClientRect().left)",
+      "label": "icon x, collapsed (same as open)"
+    },
+    {
+      "hover": "main h1"
+    },
+    {
+      "shot": "collapsed-1440",
+      "viewport": true
+    },
+    {
+      "go": "/zh/",
+      "width": 1440,
+      "slow": true,
+      "cpu": 4
+    },
+    {
+      "measure": "collapsed, reloaded on slow 4G",
+      "settle": 3000,
+      "max": {
+        "cls": 0.001
+      }
+    },
+    {
+      "expect": "Math.round(document.querySelector('.site-side').getBoundingClientRect().width) === 56",
+      "label": "still collapsed after a reload"
+    },
+    {
+      "go": "/zh/",
+      "width": 1440
+    },
+    {
+      "click": ".site-rail a[href$='myths/']",
+      "nav": true
+    },
+    {
+      "expect": "Math.round(document.querySelector('.site-side').getBoundingClientRect().width) === 56 && location.pathname === '/zh/myths/'",
+      "label": "still collapsed on the next page"
+    },
+    {
+      "read": "Math.round(document.querySelector('main').getBoundingClientRect().left)",
+      "label": "main left before hover"
+    },
+    {
+      "hover": ".site-rail a[href$='studies/']"
+    },
+    {
+      "waitFor": "document.querySelector('.site-side').hasAttribute('data-peek')"
+    },
+    {
+      "expect": "Math.round(document.querySelector('.site-side').getBoundingClientRect().width) === 240 && Math.round(document.querySelector('main').getBoundingClientRect().left) === 56",
+      "label": "resting the mouse opens it over the page; the page does not move"
+    },
+    {
+      "waitFor": "getComputedStyle(document.querySelector('.site-rail__item > span')).opacity === '1'",
+      "timeout": 2000
+    },
+    {
+      "measure": "opening over the page",
+      "max": {
+        "cls": 0.001
+      }
+    },
+    {
+      "shot": "peek-1440",
+      "viewport": true
+    },
+    {
+      "hover": "main h1"
+    },
+    {
+      "waitFor": "!document.querySelector('.site-side').hasAttribute('data-peek')"
+    },
+    {
+      "expect": "Math.round(document.querySelector('.site-side').getBoundingClientRect().width) === 56",
+      "label": "moving away closes it"
+    },
+    {
+      "press": "Slash"
+    },
+    {
+      "type": "#filter-q",
+      "text": "["
+    },
+    {
+      "expect": "document.documentElement.classList.contains('rail-collapsed') && document.querySelector('#filter-q').value === '['",
+      "label": "[ typed in the search box only types"
+    },
+    {
+      "click": "main h1"
+    },
+    {
+      "press": "Escape"
+    },
+    {
+      "go": "/zh/",
+      "width": 1280
+    },
+    {
+      "expect": "getComputedStyle(document.querySelector('[data-wall]')).gridTemplateColumns.split(' ').length === 4",
+      "label": "1280 wide, collapsed: four columns"
+    },
+    {
+      "press": "BracketLeft"
+    },
+    {
+      "expect": "!document.documentElement.classList.contains('rail-collapsed') && localStorage.getItem('healthy-rail') === null",
+      "label": "[ opens it again and forgets the collapsed choice"
+    },
+    {
+      "waitFor": "(() => { const r = [...document.querySelectorAll('[data-wall] > li:not([hidden])')].map(li => li.getBoundingClientRect()); return r.length > 0 && r.every((a, i) => r.every((b, j) => i === j || a.right <= b.left + 1 || b.right <= a.left + 1 || a.bottom <= b.top + 1 || b.bottom <= a.top + 1)); })()"
+    },
+    {
+      "expect": "getComputedStyle(document.querySelector('[data-wall]')).gridTemplateColumns.split(' ').length === 3",
+      "label": "1280 wide, open: three columns"
+    },
+    {
+      "expect": "(() => { const r = [...document.querySelectorAll('[data-wall] > li:not([hidden])')].map(li => li.getBoundingClientRect()); return r.length > 0 && r.every((a, i) => r.every((b, j) => i === j || a.right <= b.left + 1 || b.right <= a.left + 1 || a.bottom <= b.top + 1 || b.bottom <= a.top + 1)); })()",
+      "label": "the wall repacked without overlap"
+    },
+    {
+      "measure": "toggling repacks the wall",
+      "max": {
+        "repack": 4,
+        "layout": 50
+      }
+    },
+    {
+      "press": "BracketLeft"
+    },
+    {
+      "waitFor": "getComputedStyle(document.querySelector('[data-wall]')).gridTemplateColumns.split(' ').length === 4 && (() => { const r = [...document.querySelectorAll('[data-wall] > li:not([hidden])')].map(li => li.getBoundingClientRect()); return r.length > 0 && r.every((a, i) => r.every((b, j) => i === j || a.right <= b.left + 1 || b.right <= a.left + 1 || a.bottom <= b.top + 1 || b.bottom <= a.top + 1)); })()"
+    },
+    {
+      "go": "/zh/",
+      "width": 1440
+    },
+    {
+      "press": "Tab"
+    },
+    {
+      "press": "Tab"
+    },
+    {
+      "press": "Tab"
+    },
+    {
+      "waitFor": "document.querySelector('.site-side').hasAttribute('data-peek')"
+    },
+    {
+      "expect": "document.querySelector('.site-side').contains(document.activeElement)",
+      "label": "tabbing into the rail opens it"
+    },
+    {
+      "press": "Escape"
+    },
+    {
+      "expect": "!document.querySelector('.site-side').hasAttribute('data-peek')",
+      "label": "Esc closes it"
+    },
+    {
+      "hover": ".site-lang__trigger"
+    },
+    {
+      "waitFor": "document.querySelector('.site-side').hasAttribute('data-peek')"
+    },
+    {
+      "click": ".site-lang__trigger"
+    },
+    {
+      "hover": "main h1"
+    },
+    {
+      "expect": "document.querySelector('.site-lang__details').open && document.querySelector('.site-side').hasAttribute('data-peek') && document.querySelector('.site-lang__menu').getBoundingClientRect().right <= innerWidth && document.querySelector('.site-lang__menu').getBoundingClientRect().bottom <= innerHeight",
+      "label": "with the language menu open the rail stays open and the menu fits on screen"
+    },
+    {
+      "shot": "lang-collapsed",
+      "viewport": true
+    },
+    {
+      "press": "Escape"
+    },
+    {
+      "go": "/zh/",
+      "width": 390
+    },
+    {
+      "expect": "getComputedStyle(document.querySelector('.site-side__foot')).display === 'none' && getComputedStyle(document.querySelector('.site-tabs')).display !== 'none' && localStorage.getItem('healthy-rail') === 'collapsed'",
+      "label": "phone: no rail, no button, the choice kept"
+    },
+    {
+      "go": "/ar/",
+      "width": 1440
+    },
+    {
+      "expect": "Math.round(document.querySelector('.site-side').getBoundingClientRect().width) === 56 && document.querySelector('.site-side').getBoundingClientRect().right === innerWidth",
+      "label": "Arabic: the collapsed rail is on the right"
+    },
+    {
+      "hover": ".site-rail a[href$='studies/']"
+    },
+    {
+      "waitFor": "document.querySelector('.site-side').hasAttribute('data-peek')"
+    },
+    {
+      "expect": "Math.round(document.querySelector('.site-side').getBoundingClientRect().width) === 240 && Math.round(document.querySelector('.site-side').getBoundingClientRect().right) === innerWidth",
+      "label": "Arabic: it opens leftwards over the page"
+    },
+    {
+      "shot": "ar-peek",
+      "viewport": true
+    },
+    {
+      "go": "/zh/",
+      "width": 1440,
+      "scheme": "dark"
+    },
+    {
+      "shot": "dark-collapsed",
+      "viewport": true
+    },
+    {
+      "go": "/zh/",
+      "width": 1440,
+      "noScript": true
+    },
+    {
+      "expect": "Math.round(document.querySelector('.site-side').getBoundingClientRect().width) === 240 && getComputedStyle(document.querySelector('.site-side__foot')).display === 'none'",
+      "label": "without JS: open, no button"
+    }
+  ]
+}

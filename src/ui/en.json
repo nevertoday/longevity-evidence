@@ -6,6 +6,8 @@
   "nav.label": "Site",
   "nav.home": "Discover",
   "nav.topics": "Topics",
+  "rail.collapse": "Collapse sidebar",
+  "rail.expand": "Keep it open",
   "nav.myths": "Popular claims",
   "nav.studies": "All studies",
   "nav.about": "About",
