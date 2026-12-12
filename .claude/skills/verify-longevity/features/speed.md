@@ -30,5 +30,5 @@ Preconditions:
 
 - A speculative prefetch is not in the referring page's resource timing. Prove it on the page it opens, through `deliveryType`.
 - `performance.getEntriesByType('back-forward-cache-restoration')` stays empty in headless Chrome even when the page was restored. A value set on `window` before leaving that is still there after Back is the reliable proof.
-- Wrangler dev applies `_headers`, including the `Content-Type` override, so the local run matches production. Cloudflare's own Speed Brain adds a second, `conservative` rule only in production.
+- Wrangler dev applies `_headers`, including the `Content-Type` override, so the local run matches production. In production Cloudflare's Speed Brain adds its own `conservative` rule only when the site sends none, so after this change production carries ours alone.
 - Timing budgets in `perf.json` swing 2 to 3 times when the Mac is busy. `measure` records `loadPerCore` and says so in the error when it is over 1.

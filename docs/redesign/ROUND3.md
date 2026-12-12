@@ -42,7 +42,7 @@
   - `/assets/` 下的文件、下载链接、新窗口链接也不预取。
 - **零字节**：规则不写进页面，而是用响应头 `Speculation-Rules` 指过去（`scripts/build.ts` 写进 `_headers`，带内容哈希）。首页和研究页的体积预算已经快满（24.5/25、11.4/11.5 KB），这样不占页面一个字节。
 - **为什么选 prefetch，不选 prerender**：prerender 会在后台把页面整个跑一遍，包括记录「看过」、按存储摆好猜过的题、按存储收起侧栏。读者在当前页又猜了一题、换了主题，再点过去，就会看到旧的状态。要防住得改好几个联动板块。prefetch 只取 HTML，不跑脚本，个人状态照旧在打开时由 head 脚本按最新存储摆好，不会错。省掉的那趟网络往返本来就是大头。
-- **Cloudflare 自带的 Speed Brain** 已经在响应头里加了一条 `conservative` 的预取规则（按下才取）。两条规则同时生效，浏览器取更积极的那条。
+- **Cloudflare 自带的 Speed Brain**：上线前，它在响应头里加了一条 `conservative` 的预取规则（按下才取）。上线后实测，线上只剩我们这一条：网站自己给了这个头，Cloudflare 就不再加它的。
 - **哪些人用不上**：Safari、Firefox 和多数国内浏览器不认这个头，照常加载，什么都不坏。手机上没有「悬停」，`moderate` 基本等于按下才取，提升很小。
 
 ### 3.2 用检查守住
@@ -97,7 +97,7 @@ flowchart LR
   - 后退回来是同一个页面对象；
   - 卡片链接不预取。
 - [x] 全部 16 个 journey 通过（见 §7）。
-- [x] 上线后线上 `/zh/` 带我们的 `speculation-rules` 头，规则文件以正确类型返回。
+- [x] 上线后（版本 94e3676a）线上页面带我们的 `speculation-rules` 头，规则文件返回 `application/speculationrules+json`，缓存一年。
 
 ## 7. 结果
 
