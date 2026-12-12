@@ -31,6 +31,7 @@ This directory is the maintained source for verifying what readers of the Live L
 - `choose` sets a `<select>` value and fires `input` and `change`. Headless Chrome cannot open the native option list, so this is the one step that does not go through the pointer. Everything that happens after the event is the real `site.js` path.
 - `python3 -m http.server` (used by `npm run screenshots`) ignores `404.html` and never redirects to the trailing slash. Prove 404s and redirects only through `drive.ts`.
 - A wrapped inline link's bounding box can be centred on its neighbour. `click` aims at the first line box, so prefer a selector that matches the link itself, not its parent.
+- Timing budgets are only meaningful on a quiet Mac. `measure` logs `loadPerCore`; above 1, rerun before calling a failure a regression.
 - Full-page shots of long pages run past 10,000 px. Use `"viewport": true` for anything that floats, such as menus, popovers and the language list.
 
 ## Feature entry contract
@@ -44,6 +45,7 @@ Each feature file starts with an H1 title and one paragraph describing the reade
 - [The card wall](./wall.md) covers the masonry packing, DOM order, guess cards and the no-JS grid.
 - [Quick look](./peek.md) covers opening a study over the wall, its URL and history, stepping, prefetch, saving and closing.
 - [Speed and stability](./perf.md) covers layout shift, packing, quick-look time and DOM size against their budgets.
+- [Fewer trips over the network](./speed.md) covers the speculation-rules header, a link fetched while the pointer rests on it, Back from memory, and cards left to the quick look.
 - [Read a study](./study-page.md) covers the storyline, dates, sources, the raw-data fold and structured data.
 - [See how big the difference is](./effect.md) covers the effect chart on study pages: the plain sentence, the dot and its interval, the mirrored axis in Arabic, and which studies get no chart.
 - [Check a popular claim](./myths.md) covers the myths wall, a topic's claims and the link to the full original claim.

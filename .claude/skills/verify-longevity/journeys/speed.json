@@ -1,0 +1,67 @@
+{
+  "name": "speed",
+  "steps": [
+    {
+      "go": "/zh/",
+      "width": 1440
+    },
+    {
+      "expect": "fetch('/zh/studies/coffee/').then((r) => /^\"\\/assets\\/speculation\\.json\\?v=[0-9a-f]{10}\"$/.test(r.headers.get('speculation-rules')))",
+      "label": "every page names its speculation rules in a header"
+    },
+    {
+      "expect": "performance.getEntriesByType('navigation')[0].deliveryType !== 'navigational-prefetch'",
+      "label": "the first page came over the network"
+    },
+    {
+      "read": "(window.__before = 'this document'), 'marked'",
+      "label": "mark this document, to tell later whether Back brought the same one"
+    },
+    {
+      "read": "new Promise((r) => setTimeout(() => r(performance.getEntriesByType('resource').some((e) => e.name.includes('/assets/speculation.json?v='))), 300))",
+      "label": "the page loaded the rules its header names"
+    },
+    {
+      "hover": ".site-rail a[href$='/topics/']"
+    },
+    {
+      "read": "new Promise((r) => setTimeout(() => r('rested 600 ms'), 600))",
+      "label": "the pointer rests on the link"
+    },
+    {
+      "click": ".site-rail a[href$='/topics/']",
+      "nav": true
+    },
+    {
+      "expect": "location.pathname === '/zh/topics/' && performance.getEntriesByType('navigation')[0].deliveryType === 'navigational-prefetch'",
+      "label": "the click opened the page fetched while the pointer rested on the link"
+    },
+    {
+      "read": "history.back(), 'back'",
+      "label": "the reader presses Back"
+    },
+    {
+      "waitFor": "location.pathname === '/zh/' && document.readyState === 'complete'",
+      "timeout": 5000
+    },
+    {
+      "expect": "window.__before === 'this document' && performance.getEntriesByType('navigation')[0].type === 'navigate'",
+      "label": "Back restored the page from memory instead of fetching it again"
+    },
+    {
+      "hover": "[data-wall] a[data-peek-link]"
+    },
+    {
+      "read": "new Promise((r) => setTimeout(() => r(location.assign(document.querySelector('[data-wall] a[data-peek-link]').href) ?? 'leaving'), 800))",
+      "label": "rest on a card, then open its page directly"
+    },
+    {
+      "waitFor": "location.pathname.startsWith('/zh/studies/') && document.readyState !== 'loading'",
+      "timeout": 5000
+    },
+    {
+      "expect": "performance.getEntriesByType('navigation')[0].deliveryType !== 'navigational-prefetch'",
+      "label": "a card's page is left to the quick look's own fetch, not fetched twice"
+    }
+  ]
+}

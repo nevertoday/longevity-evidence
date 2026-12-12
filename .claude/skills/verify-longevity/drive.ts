@@ -8,7 +8,7 @@
 import { spawn, execFileSync, type ChildProcess } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync, appendFileSync } from 'node:fs';
 import { createServer } from 'node:net';
-import { tmpdir } from 'node:os';
+import { availableParallelism, loadavg, tmpdir } from 'node:os';
 import { basename, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -328,7 +328,12 @@ async function run(file: string, keepGoing: boolean) {
           const v = (await evaluate(VITALS)) as Record<Metric, number>;
           entry.value = v;
           const over = Object.entries(step.max ?? {}).filter(([k, max]) => v[k as Metric] > (max as number));
-          if (over.length) throw new Error(`over budget: ${over.map(([k, max]) => `${k} ${v[k as Metric]} > ${max}`).join(', ')} (${JSON.stringify(v)})`);
+          // Timings at 4x CPU are a few ms; on a Mac running other sessions' work they swing 2-3x between runs. Record how busy
+          // it was, and say so when a budget fails, so a busy machine is not mistaken for a regression (ROUND3.md).
+          const busy = Math.round(((loadavg()[0] ?? 0) / availableParallelism()) * 10) / 10;
+          entry.loadPerCore = busy;
+          const note = busy > 1 ? `; this Mac's load is ${busy} per core, so timings are unreliable: rerun when it is quieter before treating this as a regression` : '';
+          if (over.length) throw new Error(`over budget: ${over.map(([k, max]) => `${k} ${v[k as Metric]} > ${max}`).join(', ')} (${JSON.stringify(v)})${note}`);
         } else if ('fetch' in step) {
           const r = await fetch(base + step.fetch, { redirect: 'manual' });
           entry.status = r.status;

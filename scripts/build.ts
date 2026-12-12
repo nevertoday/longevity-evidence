@@ -1,5 +1,6 @@
 // Render every enabled locale into dist/. The old dist/ is replaced only after the new one is complete.
 import { execFileSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { cpSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -46,7 +47,17 @@ write(
 );
 write('robots.txt', robotsTxt());
 // Every page links its scripts and styles with ?v=<hash of the file>, so a version never changes under its URL.
-write('_headers', ['/assets/*', '/vendor/*'].map((path) => `${path}\n  Cache-Control: public, max-age=31536000, immutable\n`).join(''));
+// Every page also names its speculation rules in a header rather than in its markup, so they cost the page no bytes: a
+// link the reader rests on for a moment is fetched before the click (docs/redesign/ROUND3.md).
+const rules = `/assets/speculation.json?v=${createHash('sha256').update(readFileSync('src/assets/speculation.json')).digest('hex').slice(0, 10)}`;
+write(
+  '_headers',
+  [
+    ...['/assets/*', '/vendor/*'].map((path) => `${path}\n  Cache-Control: public, max-age=31536000, immutable\n`),
+    `/*\n  Speculation-Rules: "${rules}"\n`,
+    '/assets/speculation.json\n  Content-Type: application/speculationrules+json\n',
+  ].join(''),
+);
 for (const file of VENDOR_FILES) cpSync(join('vendor/xxd', file), join(TMP, 'vendor/xxd', file));
 cpSync('src/assets', join(TMP, 'assets'), { recursive: true });
 // The source keeps its comments for whoever edits it; readers download the rules without them. Only whole-line comments

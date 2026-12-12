@@ -327,6 +327,21 @@ for (const [name, match, max] of BUDGET) {
 const ownAssets = gz('assets/site.js') + gz('assets/site.css');
 if (ownAssets > 18_000) problems.push(`assets/site.js + site.css: ${ownAssets} bytes gzipped, budget 18000`);
 sizes.push(`site.js + site.css ${(ownAssets / 1000).toFixed(1)} kB (budget 18)`);
+// What a first-time reader downloads before the home page works: the page, the kit and the site's own files. The kit is
+// most of it, so a kit update that grows it shows up here (docs/redesign/ROUND3.md).
+const firstVisit = Math.max(...pages.filter((f) => /^[a-z]{2}\/index\.html$/.test(f)).map(gz)) + ['boot.js', 'xxd.css', 'icons.js', 'xxd.js'].reduce((n, f) => n + gz(`vendor/xxd/${f}`), 0) + ownAssets;
+if (firstVisit > 140_000) problems.push(`first visit to home: ${firstVisit} bytes gzipped, budget 140000`);
+sizes.push(`first visit ${(firstVisit / 1000).toFixed(1)} kB (budget 140)`);
+
+// Every request is a file served from Cloudflare's edge. No Worker runs, so however many readers arrive at once, no
+// request waits on code or counts against a Worker quota (docs/redesign/ROUND3.md). A `main` in wrangler.jsonc ends that.
+if (/"main"\s*:/.test(readFileSync('wrangler.jsonc', 'utf8'))) problems.push('wrangler.jsonc names a Worker script (main), so every request would run it; see docs/redesign/ROUND3.md');
+// Pages name their speculation rules in a header. The file it names must be in dist/, parse, and be served with its type.
+const headers = readFileSync('dist/_headers', 'utf8');
+const rulesPath = headers.match(/Speculation-Rules: "([^"?]+)\?v=[0-9a-f]{10}"/)?.[1];
+if (!rulesPath || !existsSync(join('dist', rulesPath))) problems.push(`_headers: Speculation-Rules names ${rulesPath ?? 'nothing'}, which is not in dist/`);
+else if (!JSON.parse(readFileSync(join('dist', rulesPath), 'utf8')).prefetch?.length) problems.push(`${rulesPath}: no prefetch rule`);
+if (!headers.includes(`${rulesPath}\n  Content-Type: application/speculationrules+json`)) problems.push(`_headers: ${rulesPath} is not served as application/speculationrules+json, so browsers ignore it`);
 
 // Share images: every indexable page names one, and the file is in dist/.
 let shareImages = 0;
